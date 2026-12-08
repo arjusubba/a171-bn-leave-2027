@@ -26,6 +26,25 @@
       border: none !important;
       box-shadow: none !important;
     }
+    #pdfExportStage {
+      position: fixed;
+      left: -10000px;
+      top: 0;
+      width: 794px;
+      background: #ffffff;
+      color: #000000;
+      padding: 40px 48px;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 15px;
+      line-height: 1.55;
+      z-index: -1;
+    }
+    #pdfExportStage * {
+      border: none !important;
+      box-shadow: none !important;
+      color: #000000 !important;
+      background-color: transparent !important;
+    }
     @media print {
       body {
         background: #fff !important;
@@ -229,6 +248,9 @@
       </a>
     </div>
   </div>
+
+  <!-- Dedicated Clean PDF Render Stage -->
+  <div id="pdfExportStage" aria-hidden="true"></div>
 
   <script>
     // Optional: Paste your Google Apps Script Web App (/exec) URL below to auto-log records
@@ -710,8 +732,50 @@
       lastPdfFileName = `Leave_Application_${safeNameSlug}_2027.pdf`;
 
       const signatureBlockHtml = drawnSignatureDataUrl
-        ? `<div class="mt-3 mb-1"><img src="${drawnSignatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
-        : `<p class="mt-7 mb-1 text-slate-700">(Signature of Applicant)</p>`;
+        ? `<div style="margin-top: 12px; margin-bottom: 6px;"><img src="${drawnSignatureDataUrl}" alt="Signature of Applicant" style="height: 56px; max-width: 190px; object-fit: contain; display: block;"></div>`
+        : `<p style="margin-top: 28px; margin-bottom: 6px;">(Signature of Applicant)</p>`;
+
+      const applicationBodyHtml = `
+        <div style="margin-bottom: 14px;">
+          <p style="margin: 0;">To,</p>
+          <p style="margin: 0;">The Officer Commanding,</p>
+          <p style="margin: 0;">A/171 Bn, CRPF,</p>
+          <p style="margin: 0;">Luangkao, Tamenglong (Manipur)</p>
+        </div>
+
+        <p style="margin: 12px 0;"><strong>Through:</strong> Proper Channel</p>
+
+        <p style="margin: 14px 0;"><strong>Subject:</strong> Application for grant of ${escapeHtml(appDaysLabel)}</p>
+
+        <div style="margin-top: 14px;">
+          <p style="margin: 0 0 10px 0;">R/Sir,</p>
+          <p style="margin: 0 0 10px 0;">
+            With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(appDaysLabel)}</strong> w.e.f. <strong>${dmy(effectiveStart)}</strong>${appPermissionClause} due to <strong>${appPurpose}</strong>.
+          </p>
+          <p style="margin: 0;">
+            Keeping in view of above, kindly grant me <strong>${escapeHtml(appDaysLabel)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.
+          </p>
+        </div>
+
+        <div style="margin-top: 22px;">
+          <p style="margin: 0;">Yours faithfully,</p>
+          ${signatureBlockHtml}
+          <div style="margin-top: 8px; line-height: 1.45;">
+            <p style="margin: 0;"><strong>Name:</strong> ${appName}</p>
+            <p style="margin: 0;"><strong>Rank:</strong> ${appRank}</p>
+            <p style="margin: 0;"><strong>Force No.:</strong> ${appForceNo}</p>
+            <p style="margin: 0;"><strong>Unit:</strong> A/171 Bn, CRPF</p>
+            <p style="margin: 0;"><strong>Date:</strong> ${todayStr}</p>
+          </div>
+        </div>
+
+        <div style="margin-top: 28px; padding-top: 12px; font-size: 12px; line-height: 1.45;">
+          <p style="margin: 0;"><strong>Digital Authentication Details:</strong></p>
+          <p style="margin: 0;">Ref ID: ${escapeHtml(docRefId)} | Signature: ${escapeHtml(sigAuthStatus)}</p>
+          <p style="margin: 0;">IP Address: <span id="authIpValue">${escapeHtml(clientIpAddress)}</span> | Timestamp: ${escapeHtml(generatedAtStr)} IST</p>
+          <p style="margin: 0;">Platform: ${escapeHtml(shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+        </div>
+      `;
 
       lastApplicationPlainText = [
         `To,`,
@@ -753,6 +817,12 @@
         `*Leave Summary:* ${leaveSummaryText}`,
         `IP: ${clientIpAddress} | Ref: ${docRefId}`
       ].join('\n');
+
+      // Populate dedicated PDF stage so PDF never renders blank
+      const exportStage = document.getElementById('pdfExportStage');
+      if (exportStage) {
+        exportStage.innerHTML = applicationBodyHtml;
+      }
 
       const resEl = document.getElementById('res');
       resEl.classList.remove('hidden');
@@ -830,54 +900,15 @@
                         class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1.5 rounded-lg">
                   Copy Text
                 </button>
-                <button type="button" onclick="shareApplicationAsPdfWhatsApp()"
+                <button type="button" id="sharePdfBtn" onclick="shareApplicationAsPdfWhatsApp()"
                         class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg">
                   Share PDF on WhatsApp
                 </button>
               </div>
             </div>
 
-            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed space-y-3 bg-white">
-              <div>
-                <p>To,</p>
-                <p>The Officer Commanding,</p>
-                <p>A/171 Bn, CRPF,</p>
-                <p>Luangkao, Tamenglong (Manipur)</p>
-              </div>
-
-              <p class="pt-1"><strong>Through:</strong> Proper Channel</p>
-
-              <p class="pt-2"><strong>Subject:</strong> Application for grant of ${appDaysLabel}</p>
-
-              <div class="pt-2 space-y-2.5">
-                <p>R/Sir,</p>
-                <p class="text-justify">
-                  With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${appDaysLabel}</strong> w.e.f. <strong>${dmy(effectiveStart)}</strong>${appPermissionClause} due to <strong>${appPurpose}</strong>.
-                </p>
-                <p class="text-justify">
-                  Keeping in view of above, kindly grant me <strong>${appDaysLabel}</strong> as requested above. For this act of your kindness I shall remain grateful to you.
-                </p>
-              </div>
-
-              <div class="pt-5">
-                <p>Yours faithfully,</p>
-                ${signatureBlockHtml}
-                <div class="mt-2 space-y-0.5">
-                  <p><strong>Name:</strong> ${appName}</p>
-                  <p><strong>Rank:</strong> ${appRank}</p>
-                  <p><strong>Force No.:</strong> ${appForceNo}</p>
-                  <p><strong>Unit:</strong> A/171 Bn, CRPF</p>
-                  <p><strong>Date:</strong> ${todayStr}</p>
-                </div>
-              </div>
-
-              <!-- Digital Authentication Footer -->
-              <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
-                <p><strong>Digital Authentication Details:</strong></p>
-                <p>Ref ID: ${escapeHtml(docRefId)} | Signature: ${escapeHtml(sigAuthStatus)}</p>
-                <p>IP Address: <span id="authIpValue">${escapeHtml(clientIpAddress)}</span> | Timestamp: ${escapeHtml(generatedAtStr)} IST</p>
-                <p>Platform: ${escapeHtml(shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
-              </div>
+            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed bg-white">
+              ${applicationBodyHtml}
             </div>
           </div>
         </div>
@@ -913,22 +944,51 @@
     }
 
     async function shareApplicationAsPdfWhatsApp() {
-      const paperEl = document.getElementById('applicationPaper');
-      if (!paperEl || typeof html2pdf === 'undefined') {
-        alert('PDF generator is loading. Please try again in a moment.');
+      const exportStage = document.getElementById('pdfExportStage');
+      const btn = document.getElementById('sharePdfBtn');
+
+      if (!exportStage || !exportStage.innerHTML.trim()) {
+        alert('Pehle application generate karein.');
+        return;
+      }
+      if (typeof html2pdf === 'undefined') {
+        alert('PDF library load ho rahi hai, kripya 2 second baad dobara try karein.');
         return;
       }
 
+      const origText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Generating PDF...';
+      }
+
+      // Temporarily place exportStage into visible viewport at high z-index with solid white bg for reliable capture
+      const prevStyle = exportStage.getAttribute('style') || '';
+      exportStage.style.position = 'fixed';
+      exportStage.style.left = '0';
+      exportStage.style.top = '0';
+      exportStage.style.width = '794px';
+      exportStage.style.backgroundColor = '#ffffff';
+      exportStage.style.color = '#000000';
+      exportStage.style.zIndex = '99999';
+      exportStage.style.opacity = '1';
+
       const opt = {
-        margin: [12, 14, 12, 14],
+        margin: [10, 12, 10, 12],
         filename: lastPdfFileName,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          windowWidth: 794
+        },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
       try {
-        const pdfBlob = await html2pdf().set(opt).from(paperEl).outputPdf('blob');
+        const pdfBlob = await html2pdf().set(opt).from(exportStage).outputPdf('blob');
         const pdfFile = new File([pdfBlob], lastPdfFileName, { type: 'application/pdf' });
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
@@ -951,7 +1011,13 @@
           window.open(`https://wa.me/?text=${waText}`, '_blank');
         }
       } catch (err) {
-        alert('Could not generate PDF automatically. Please try again.');
+        alert('PDF generate karte waqt dikkat aayi. Kripya dobara try karein.');
+      } finally {
+        exportStage.setAttribute('style', prevStyle);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText || 'Share PDF on WhatsApp';
+        }
       }
     }
 
