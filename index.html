@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="A/171 Bn LEAVE 2027">
   <meta name="theme-color" content="#1e3a8a">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body {
@@ -19,6 +20,11 @@
     }
     #sigCanvas {
       touch-action: none;
+    }
+    #applicationPaper,
+    #applicationPaper * {
+      border: none !important;
+      box-shadow: none !important;
     }
     @media print {
       body {
@@ -38,10 +44,10 @@
       #applicationPaper {
         border: none !important;
         box-shadow: none !important;
-        padding: 18mm 20mm !important;
+        padding: 15mm 18mm !important;
         font-family: "Times New Roman", Times, serif !important;
-        font-size: 13pt !important;
-        line-height: 1.55 !important;
+        font-size: 12.5pt !important;
+        line-height: 1.5 !important;
         color: #000 !important;
       }
     }
@@ -140,53 +146,23 @@
                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
 
-        <!-- Applicant Signature (Upload or Draw) -->
-        <div class="pt-1">
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Applicant Signature (Upload / Draw)</label>
-            <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-[11px] font-bold">
-              <button type="button" id="tabUploadSig" onclick="switchSigMode('upload')"
-                      class="px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition">
-                Upload Image
-              </button>
-              <button type="button" id="tabDrawSig" onclick="switchSigMode('draw')"
-                      class="px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition">
-                Draw Signature
-              </button>
-            </div>
-          </div>
-
-          <!-- Upload Mode -->
-          <div id="sigUploadPanel" class="flex flex-wrap items-center gap-2.5">
-            <input type="file" id="sigPicker" accept="image/*" class="hidden" onchange="handleSigUpload(event)">
-            <button type="button" onclick="document.getElementById('sigPicker').click()"
-                    class="px-3.5 py-2 bg-white hover:bg-indigo-50 border border-slate-300 hover:border-indigo-500 rounded-xl text-xs font-bold text-indigo-800 transition shrink-0">
-              Choose Signature Image
+        <!-- Draw Signature Only -->
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Draw Applicant Signature</label>
+            <button type="button" onclick="clearDrawnSignature()"
+                    class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold rounded-lg transition">
+              Clear Pad
             </button>
-            <span id="sigStatusText" class="text-xs text-slate-500">No signature selected</span>
           </div>
 
-          <!-- Draw Mode -->
-          <div id="sigDrawPanel" class="hidden space-y-2">
-            <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
-              <canvas id="sigCanvas" width="420" height="120" class="w-full h-28 block cursor-crosshair bg-white"></canvas>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] text-slate-500">Upar box mein signature draw karein</span>
-              <button type="button" onclick="clearDrawnSignature()"
-                      class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg transition">
-                Clear Pad
-              </button>
-            </div>
+          <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+            <canvas id="sigCanvas" width="420" height="120" class="w-full h-28 block cursor-crosshair bg-white"></canvas>
           </div>
 
-          <!-- Active Signature Preview -->
-          <div id="sigPreviewWrap" class="hidden mt-2 flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Signature Ready</span>
-              <img id="sigPreviewImg" src="" alt="Signature" class="h-9 max-w-[140px] object-contain">
-            </div>
-            <button type="button" onclick="clearSignature()" class="text-xs font-bold text-red-600 hover:underline">Remove</button>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>Upar box mein apna signature draw karein</span>
+            <span id="sigStatusBadge" class="font-semibold text-slate-500">Not signed yet</span>
           </div>
         </div>
       </div>
@@ -258,9 +234,10 @@
     // Optional: Paste your Google Apps Script Web App (/exec) URL below to auto-log records
     const GOOGLE_SHEET_WEBHOOK = "";
 
-    let uploadedSignatureDataUrl = "";
+    let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
     let sigCanvas, sigCtx, isDrawing = false;
+    let clientIpAddress = "Fetching IP...";
 
     window.addEventListener('DOMContentLoaded', () => {
       const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
@@ -268,11 +245,51 @@
         applyLogoSrc(savedLogo);
       }
       initSignaturePad();
-      const savedSig = localStorage.getItem('crpf_applicant_sig_2027');
+      const savedSig = localStorage.getItem('crpf_drawn_sig_2027');
       if (savedSig) {
-        setSignaturePreview(savedSig);
+        drawnSignatureDataUrl = savedSig;
+        hasDrawnStroke = true;
+        const img = new Image();
+        img.onload = () => {
+          if (sigCtx && sigCanvas) {
+            sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+            sigCtx.drawImage(img, 0, 0);
+          }
+        };
+        img.src = savedSig;
+        updateSigStatus(true);
       }
+      fetchUserIp();
     });
+
+    function fetchUserIp() {
+      fetch('https://api.ipify.org?format=json')
+        .then(r => r.json())
+        .then(d => {
+          if (d && d.ip) {
+            clientIpAddress = d.ip;
+            const ipSlot = document.getElementById('authIpValue');
+            if (ipSlot) ipSlot.textContent = clientIpAddress;
+          }
+        })
+        .catch(() => {
+          clientIpAddress = "Unavailable (Network Restricted)";
+          const ipSlot = document.getElementById('authIpValue');
+          if (ipSlot) ipSlot.textContent = clientIpAddress;
+        });
+    }
+
+    function updateSigStatus(signed) {
+      const badge = document.getElementById('sigStatusBadge');
+      if (!badge) return;
+      if (signed) {
+        badge.textContent = "Signature drawn";
+        badge.className = "font-bold text-emerald-700";
+      } else {
+        badge.textContent = "Not signed yet";
+        badge.className = "font-semibold text-slate-500";
+      }
+    }
 
     function initSignaturePad() {
       sigCanvas = document.getElementById('sigCanvas');
@@ -316,10 +333,10 @@
         isDrawing = false;
         sigCtx.closePath();
         if (hasDrawnStroke) {
-          const dataUrl = sigCanvas.toDataURL('image/png');
-          setSignaturePreview(dataUrl);
+          drawnSignatureDataUrl = sigCanvas.toDataURL('image/png');
+          updateSigStatus(true);
           try {
-            localStorage.setItem('crpf_applicant_sig_2027', dataUrl);
+            localStorage.setItem('crpf_drawn_sig_2027', drawnSignatureDataUrl);
           } catch (err) {}
         }
       }
@@ -333,31 +350,16 @@
       window.addEventListener('touchend', endDraw);
     }
 
-    function switchSigMode(mode) {
-      const uploadPanel = document.getElementById('sigUploadPanel');
-      const drawPanel = document.getElementById('sigDrawPanel');
-      const tabUpload = document.getElementById('tabUploadSig');
-      const tabDraw = document.getElementById('tabDrawSig');
-
-      if (mode === 'draw') {
-        uploadPanel.classList.add('hidden');
-        drawPanel.classList.remove('hidden');
-        tabDraw.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition';
-        tabUpload.className = 'px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition';
-      } else {
-        drawPanel.classList.add('hidden');
-        uploadPanel.classList.remove('hidden');
-        tabUpload.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition';
-        tabDraw.className = 'px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition';
-      }
-    }
-
     function clearDrawnSignature() {
       if (sigCtx && sigCanvas) {
         sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
       }
       hasDrawnStroke = false;
-      clearSignature();
+      drawnSignatureDataUrl = "";
+      updateSigStatus(false);
+      try {
+        localStorage.removeItem('crpf_drawn_sig_2027');
+      } catch (err) {}
     }
 
     function applyLogoSrc(src) {
@@ -383,42 +385,6 @@
         } catch (err) {}
       };
       reader.readAsDataURL(file);
-    }
-
-    function setSignaturePreview(dataUrl) {
-      uploadedSignatureDataUrl = dataUrl;
-      document.getElementById('sigPreviewImg').src = dataUrl;
-      document.getElementById('sigPreviewWrap').classList.remove('hidden');
-      document.getElementById('sigStatusText').classList.add('hidden');
-    }
-
-    function handleSigUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const dataUrl = e.target.result;
-        setSignaturePreview(dataUrl);
-        try {
-          localStorage.setItem('crpf_applicant_sig_2027', dataUrl);
-        } catch (err) {}
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearSignature() {
-      uploadedSignatureDataUrl = "";
-      hasDrawnStroke = false;
-      if (sigCtx && sigCanvas) {
-        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-      }
-      document.getElementById('sigPicker').value = "";
-      document.getElementById('sigPreviewImg').src = "";
-      document.getElementById('sigPreviewWrap').classList.add('hidden');
-      document.getElementById('sigStatusText').classList.remove('hidden');
-      try {
-        localStorage.removeItem('crpf_applicant_sig_2027');
-      } catch (err) {}
     }
 
     // 2027 Gazetted & Restricted Holidays
@@ -528,6 +494,7 @@
 
     let lastReportText = '';
     let lastApplicationPlainText = '';
+    let lastPdfFileName = 'A171_Bn_Leave_Application_2027.pdf';
 
     function calc() {
       clearError();
@@ -714,10 +681,26 @@
       const appName = personName ? escapeHtml(personName) : '____________________';
       const appRank = rank ? escapeHtml(rank) : '____________';
       const appForceNo = forceNo ? escapeHtml(forceNo) : '____________';
-      const todayStr = dmy(new Date());
+      const nowObj = new Date();
+      const todayStr = dmy(nowObj);
+      const generatedAtStr = nowObj.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const shortPlatform = navigator.platform || navigator.userAgent.slice(0, 40);
+      const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
+      const sigAuthStatus = drawnSignatureDataUrl ? "Digitally Drawn & Attached" : "Unsigned Draft";
 
-      const signatureBlockHtml = uploadedSignatureDataUrl
-        ? `<div class="mt-3 mb-1"><img src="${uploadedSignatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+      const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
+      lastPdfFileName = `Leave_Application_${safeNameSlug}_2027.pdf`;
+
+      const signatureBlockHtml = drawnSignatureDataUrl
+        ? `<div class="mt-3 mb-1"><img src="${drawnSignatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
         : `<p class="mt-7 mb-1 text-slate-700">(Signature of Applicant)</p>`;
 
       lastApplicationPlainText = [
@@ -743,21 +726,29 @@
         `Rank: ${rank || '____________'}`,
         `Force No.: ${forceNo || '____________'}`,
         `Unit: A/171 Bn, CRPF`,
-        `Date: ${todayStr}`
+        `Date: ${todayStr}`,
+        ``,
+        `--- Digital Authentication Footer ---`,
+        `Ref ID: ${docRefId}`,
+        `IP Address: ${clientIpAddress}`,
+        `Generated On: ${generatedAtStr} IST`,
+        `Signature Status: ${sigAuthStatus}`,
+        `Device/Platform: ${shortPlatform}`
       ].join('\n');
 
       // Build WhatsApp Share Summary
       lastReportText = [
         `*A/171 Bn LEAVE 2027 - REPORT*`,
         ...personShareLines,
-        `*Leave Summary:* ${leaveSummaryText}`
+        `*Leave Summary:* ${leaveSummaryText}`,
+        `IP: ${clientIpAddress} | Ref: ${docRefId}`
       ].join('\n');
 
       const resEl = document.getElementById('res');
       resEl.classList.remove('hidden');
       resEl.innerHTML = `
         <div class="space-y-5">
-          <!-- Calculation Summary Card (hidden on print so clean application prints) -->
+          <!-- Calculation Summary Card -->
           <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5 no-print">
             <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
               <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
@@ -812,35 +803,31 @@
               </div>
             </div>
 
-            <div class="mt-4 grid grid-cols-2 gap-2.5">
+            <div class="mt-4">
               <button type="button" onclick="shareWhatsApp()"
-                      class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                WhatsApp Share
-              </button>
-              <button type="button" onclick="window.print()"
-                      class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                Print / Save PDF
+                      class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                WhatsApp Share Summary
               </button>
             </div>
           </div>
 
-          <!-- Generated Leave Application Paper -->
-          <div class="bg-white border-2 border-slate-300 rounded-2xl p-5 sm:p-7 shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-4 no-print">
+          <!-- Generated Leave Application Paper (No Borders) -->
+          <div class="bg-white rounded-2xl p-5 sm:p-7">
+            <div class="flex items-center justify-between pb-2.5 mb-4 no-print">
               <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">GENERATED LEAVE APPLICATION</span>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="copyApplicationText()"
-                        class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                        class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1.5 rounded-lg">
                   Copy Text
                 </button>
-                <button type="button" onclick="window.print()"
-                        class="text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 px-2.5 py-1 rounded-lg">
-                  Print Application
+                <button type="button" onclick="shareApplicationAsPdfWhatsApp()"
+                        class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg">
+                  Share PDF on WhatsApp
                 </button>
               </div>
             </div>
 
-            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed space-y-3">
+            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed space-y-3 bg-white">
               <div>
                 <p>To,</p>
                 <p>The Officer Commanding,</p>
@@ -873,6 +860,14 @@
                   <p><strong>Date:</strong> ${todayStr}</p>
                 </div>
               </div>
+
+              <!-- Digital Authentication Footer -->
+              <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+                <p><strong>Digital Authentication Details:</strong></p>
+                <p>Ref ID: ${escapeHtml(docRefId)} | Signature: ${escapeHtml(sigAuthStatus)}</p>
+                <p>IP Address: <span id="authIpValue">${escapeHtml(clientIpAddress)}</span> | Timestamp: ${escapeHtml(generatedAtStr)} IST</p>
+                <p>Platform: ${escapeHtml(shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+              </div>
             </div>
           </div>
         </div>
@@ -898,9 +893,56 @@
             jt: jt,
             reporting: dmy(reporting),
             totalStay: totalStay,
-            summary: leaveSummaryText
+            summary: leaveSummaryText,
+            ipAddress: clientIpAddress,
+            refId: docRefId,
+            generatedAt: generatedAtStr
           })
         }).catch(() => {});
+      }
+    }
+
+    async function shareApplicationAsPdfWhatsApp() {
+      const paperEl = document.getElementById('applicationPaper');
+      if (!paperEl || typeof html2pdf === 'undefined') {
+        alert('PDF generator is loading. Please try again in a moment.');
+        return;
+      }
+
+      const opt = {
+        margin: [12, 14, 12, 14],
+        filename: lastPdfFileName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      try {
+        const pdfBlob = await html2pdf().set(opt).from(paperEl).outputPdf('blob');
+        const pdfFile = new File([pdfBlob], lastPdfFileName, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
+          await navigator.share({
+            title: 'A/171 Bn LEAVE 2027 - Leave Application',
+            text: lastReportText || 'Leave Application PDF - A/171 Bn CRPF',
+            files: [pdfFile]
+          });
+        } else {
+          // Download PDF and open WhatsApp so user can attach the downloaded PDF
+          const downloadUrl = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = downloadUrl;
+          a.download = lastPdfFileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
+
+          const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${lastPdfFileName})`);
+          window.open(`https://wa.me/?text=${waText}`, '_blank');
+        }
+      } catch (err) {
+        alert('Could not generate PDF automatically. Please try again.');
       }
     }
 
