@@ -111,7 +111,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="forceNo" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Force No (9 Digits)</label>
-            <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 041412298"
+            <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 041712298"
                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           </div>
@@ -179,7 +179,7 @@
 
         <div>
           <label for="start" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Start Date (2027)</label>
-          <input type="date" id="start" value="2027-01-01" min="2027-01-01" max="2027-12-31"
+          <input type="date" id="start" value="2027-01-04" min="2027-01-01" max="2027-12-31"
                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
       </div>
@@ -187,7 +187,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label for="days" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Total Days Applied</label>
-          <input type="number" id="days" value="5" min="1" max="60"
+          <input type="number" id="days" value="27" min="1" max="60"
                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
 
@@ -511,12 +511,12 @@
       const rhUsed = parseInt(document.getElementById('rhUsed').value, 10);
 
       if (forceNo && !/^\d{9}$/.test(forceNo)) {
-        showError('Force No poora 9 digits ka hona chahiye (e.g. 041412298)!');
+        showError('Force No poora 9 digits ka hona chahiye (e.g. 041712298)!');
         return;
       }
 
-      const start = parseLocalDate(startStr);
-      if (!start || isNaN(start.getTime())) {
+      const requestedStart = parseLocalDate(startStr);
+      if (!requestedStart || isNaN(requestedStart.getTime())) {
         showError('Kripya sahi Leave Start Date chunein!');
         return;
       }
@@ -534,10 +534,10 @@
       }
 
       let rhLeft = 2 - rhUsed;
-      let counted = 0;
-      let cur = new Date(start);
       let rhCount = 0;
-      let permItems = [];
+      let prefixItems = [];
+      let midItems = [];
+      let suffixItems = [];
 
       function getHolInfo(dateObj) {
         const yr = dateObj.getFullYear();
@@ -552,30 +552,37 @@
         };
       }
 
-      // EL Prefix Check
-      if (type === 'EL') {
-        while (true) {
-          const info = getHolInfo(cur);
-          if (info.isSun) {
-            permItems.push({ dateStr: dmy(cur), label: 'Sunday (Prefix)' });
-            cur.setDate(cur.getDate() + 1);
-          } else if (info.isGH) {
-            permItems.push({ dateStr: dmy(cur), label: `GH - ${info.ghName} (Prefix)` });
-            cur.setDate(cur.getDate() + 1);
-          } else if (info.isRH && rhLeft > 0) {
-            permItems.push({ dateStr: dmy(cur), label: `RH - ${info.rhName} (Prefix)` });
-            rhLeft--;
-            rhCount++;
-            cur.setDate(cur.getDate() + 1);
-          } else {
-            break;
-          }
+      // 1. Check continuous holidays IMMEDIATELY BEFORE requestedStart (Prefix)
+      let effectiveStart = new Date(requestedStart);
+      let prevCursor = new Date(requestedStart);
+      prevCursor.setDate(prevCursor.getDate() - 1);
+
+      while (true) {
+        const info = getHolInfo(prevCursor);
+        if (info.isSun) {
+          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: 'Sunday (Prefix)' });
+          effectiveStart = new Date(prevCursor);
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else if (info.isGH) {
+          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: `GH - ${info.ghName} (Prefix)` });
+          effectiveStart = new Date(prevCursor);
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else if (info.isRH && rhLeft > 0) {
+          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: `RH - ${info.rhName} (Prefix)` });
+          rhLeft--;
+          rhCount++;
+          effectiveStart = new Date(prevCursor);
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else {
+          break;
         }
       }
 
-      let end = new Date(cur);
+      // 2. Count leave days starting from requestedStart
+      let counted = 0;
+      let cur = new Date(requestedStart);
+      let end = new Date(requestedStart);
 
-      // Main Leave Counting Loop
       while (counted < applied) {
         const info = getHolInfo(cur);
         let isFree = false;
@@ -583,13 +590,13 @@
         if (type === 'CL') {
           if (info.isSun) {
             isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: 'Sunday' });
+            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: 'Sunday' });
           } else if (info.isGH) {
             isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: `GH (${info.ghName})` });
+            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: `GH (${info.ghName})` });
           } else if (info.isRH && rhLeft > 0) {
             isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: `RH (${info.rhName})` });
+            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: `RH (${info.rhName})` });
             rhLeft--;
             rhCount++;
           }
@@ -601,33 +608,32 @@
 
         end = new Date(cur);
         cur.setDate(cur.getDate() + 1);
-        if (counted >= applied) break;
       }
 
-      // EL Suffix Check
-      if (type === 'EL') {
-        let nxt = new Date(cur);
-        while (true) {
-          const info = getHolInfo(nxt);
-          if (info.isSun) {
-            permItems.push({ dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isGH) {
-            permItems.push({ dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isRH && rhLeft > 0) {
-            permItems.push({ dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
-            rhLeft--;
-            rhCount++;
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else {
-            break;
-          }
+      // 3. Check continuous holidays IMMEDIATELY AFTER end (Suffix)
+      let nxt = new Date(cur);
+      while (true) {
+        const info = getHolInfo(nxt);
+        if (info.isSun) {
+          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
+          end = new Date(nxt);
+          nxt.setDate(nxt.getDate() + 1);
+        } else if (info.isGH) {
+          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
+          end = new Date(nxt);
+          nxt.setDate(nxt.getDate() + 1);
+        } else if (info.isRH && rhLeft > 0) {
+          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
+          rhLeft--;
+          rhCount++;
+          end = new Date(nxt);
+          nxt.setDate(nxt.getDate() + 1);
+        } else {
+          break;
         }
       }
+
+      const allPermItems = [...prefixItems, ...midItems, ...suffixItems];
 
       // Journey Time & Reporting Date
       let jtStart = null, jtEnd = null;
@@ -641,19 +647,19 @@
       const reporting = new Date(end);
       reporting.setDate(reporting.getDate() + jt + 1);
 
-      const totalStay = Math.round((end - start) / 86400000) + 1 + jt;
+      const totalStay = Math.round((end - effectiveStart) / 86400000) + 1 + jt;
 
-      // Format Leave Summary Sentence
-      let permissionPart = '';
-      if (permItems.length > 0) {
-        const formattedPerms = permItems.map(item => `${item.dateStr} ${item.label}`);
-        const joinedPerms = formattedPerms.length > 1
-          ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
-          : formattedPerms[0];
-        permissionPart = ` with permission ${joinedPerms}`;
-      }
+      // Format Permissible Holidays String
+      const formattedPerms = allPermItems.map(item => `${item.dateStr} ${item.label}`);
+      const joinedPerms = formattedPerms.length > 0
+        ? (formattedPerms.length > 1
+            ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
+            : formattedPerms[0])
+        : '';
+
+      const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
       const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
-      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(start)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(effectiveStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
 
       // Build Personnel Info Rows if provided
       let personRowsHtml = '';
@@ -677,10 +683,14 @@
 
       // Build Formal Leave Application Data
       const appDaysLabel = `${applied} ${applied === 1 ? 'day' : 'days'} ${type}`;
-      const appPurpose = purpose ? escapeHtml(purpose) : 'domestic work';
+      const appPurpose = purpose ? escapeHtml(purpose) : 'Domestic problem';
       const appName = personName ? escapeHtml(personName) : '____________________';
       const appRank = rank ? escapeHtml(rank) : '____________';
       const appForceNo = forceNo ? escapeHtml(forceNo) : '____________';
+      const appPermissionClause = joinedPerms
+        ? ` with permission of <strong>${escapeHtml(joinedPerms)}</strong>`
+        : '';
+
       const nowObj = new Date();
       const todayStr = dmy(nowObj);
       const generatedAtStr = nowObj.toLocaleString('en-IN', {
@@ -714,7 +724,7 @@
         `Subject: Application for grant of ${appDaysLabel}`,
         ``,
         `R/Sir,`,
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${appDaysLabel} w.e.f. ${dmy(start)} due to ${purpose || 'domestic work'}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${appDaysLabel} w.e.f. ${dmy(effectiveStart)}${joinedPerms ? ` with permission of ${joinedPerms}` : ''} due to ${purpose || 'Domestic problem'}.`,
         ``,
         `Keeping in view of above, kindly grant me ${appDaysLabel} as requested above. For this act of your kindness I shall remain grateful to you.`,
         ``,
@@ -763,8 +773,8 @@
                   <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
                 </tr>
                 <tr>
-                  <td class="py-2 text-slate-600">Leave Start</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${fmt(start)}</td>
+                  <td class="py-2 text-slate-600">Leave Start (w.e.f.)</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${fmt(effectiveStart)}</td>
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">Leave End</td>
@@ -772,7 +782,7 @@
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">Permissible Holidays</td>
-                  <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
+                  <td class="py-2 text-right font-bold text-emerald-700">${allPermItems.length} Din</td>
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">RH Use Hue</td>
@@ -842,7 +852,7 @@
               <div class="pt-2 space-y-2.5">
                 <p>R/Sir,</p>
                 <p class="text-justify">
-                  With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${appDaysLabel}</strong> w.e.f. <strong>${dmy(start)}</strong> due to <strong>${appPurpose}</strong>.
+                  With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${appDaysLabel}</strong> w.e.f. <strong>${dmy(effectiveStart)}</strong>${appPermissionClause} due to <strong>${appPurpose}</strong>.
                 </p>
                 <p class="text-justify">
                   Keeping in view of above, kindly grant me <strong>${appDaysLabel}</strong> as requested above. For this act of your kindness I shall remain grateful to you.
@@ -886,9 +896,9 @@
             purpose: purpose,
             type: type,
             days: applied,
-            start: dmy(start),
+            start: dmy(effectiveStart),
             end: dmy(end),
-            freeHolidays: permItems.length,
+            freeHolidays: allPermItems.length,
             rhUsed: rhCount,
             jt: jt,
             reporting: dmy(reporting),
@@ -928,7 +938,6 @@
             files: [pdfFile]
           });
         } else {
-          // Download PDF and open WhatsApp so user can attach the downloaded PDF
           const downloadUrl = URL.createObjectURL(pdfBlob);
           const a = document.createElement('a');
           a.href = downloadUrl;
