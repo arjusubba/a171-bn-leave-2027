@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="A/171 Bn LEAVE 2027">
   <meta name="theme-color" content="#1e3a8a">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body {
@@ -26,58 +26,14 @@
       border: none !important;
       box-shadow: none !important;
     }
-    #pdfExportStage {
-      position: fixed;
-      left: -10000px;
-      top: 0;
-      width: 794px;
-      background: #ffffff;
-      color: #000000;
-      padding: 40px 48px;
-      font-family: "Times New Roman", Times, serif;
-      font-size: 15px;
-      line-height: 1.55;
-      z-index: -1;
-    }
-    #pdfExportStage * {
-      border: none !important;
-      box-shadow: none !important;
-      color: #000000 !important;
-      background-color: transparent !important;
-    }
-    @media print {
-      body {
-        background: #fff !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-card {
-        box-shadow: none !important;
-        border: none !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-      }
-      #applicationPaper {
-        border: none !important;
-        box-shadow: none !important;
-        padding: 15mm 18mm !important;
-        font-family: "Times New Roman", Times, serif !important;
-        font-size: 12.5pt !important;
-        line-height: 1.5 !important;
-        color: #000 !important;
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen py-4 px-3 sm:py-8">
 
-  <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden print-card">
+  <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
     
     <!-- Top Branding Bar -->
-    <div class="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 px-4 py-2.5 flex items-center justify-between gap-2 text-white no-print">
+    <div class="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 px-4 py-2.5 flex items-center justify-between gap-2 text-white">
       <a href="#top" onclick="copyAppLink(event)" title="Copy A/171 Bn LEAVE 2027 Weblink"
          class="inline-flex items-center gap-2.5 bg-white/15 hover:bg-white/25 active:bg-white/30 transition px-3.5 py-1.5 rounded-full border border-white/25 text-xs font-bold tracking-wide shadow-sm">
         <span class="w-6 h-6 rounded-md bg-white flex items-center justify-center overflow-hidden p-0.5 shrink-0">
@@ -92,7 +48,7 @@
     </div>
 
     <!-- Main Header -->
-    <div class="p-5 sm:p-6 text-center border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white no-print">
+    <div class="p-5 sm:p-6 text-center border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
       <a href="#top" onclick="copyAppLink(event)" class="inline-block group focus:outline-none">
         <div class="relative mx-auto w-28 h-28 rounded-2xl bg-white p-1.5 shadow-md border border-slate-200 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
           <img id="mainLogoImg" src="1796718361335.png" alt="CRPF Logo" class="w-full h-full object-contain">
@@ -120,7 +76,7 @@
     </div>
 
     <!-- Calculator Form -->
-    <div class="p-5 sm:p-6 space-y-4 no-print">
+    <div class="p-5 sm:p-6 space-y-4">
       
       <!-- Error Alert Banner -->
       <div id="errorBox" class="hidden bg-red-50 border-l-4 border-red-600 text-red-800 p-3 rounded-lg text-sm font-semibold"></div>
@@ -163,6 +119,16 @@
           <label for="purpose" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Purpose of Leave</label>
           <input type="text" id="purpose" placeholder="e.g. Domestic problem / Sister Marriage / Medical"
                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+        </div>
+
+        <!-- Application Language Selector -->
+        <div>
+          <label for="appLang" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Application &amp; PDF Language</label>
+          <select id="appLang" onchange="onLanguageChange()"
+                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+            <option value="en">English Version</option>
+            <option value="hi">हिन्दी Version (Hindi)</option>
+          </select>
         </div>
 
         <!-- Draw Signature Only -->
@@ -240,7 +206,7 @@
     <div id="res" class="hidden px-5 pb-6 sm:px-6"></div>
 
     <!-- Footer Tag -->
-    <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500 no-print">
+    <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
       <span>A/171 Bn CRPF Leave Utility</span>
       <a href="#top" onclick="copyAppLink(event)" class="inline-flex items-center gap-1.5 font-bold text-blue-900 hover:underline">
         <img src="1796718361335.png" alt="CRPF" class="footer-logo w-4 h-4 rounded-sm object-contain">
@@ -249,17 +215,17 @@
     </div>
   </div>
 
-  <!-- Dedicated Clean PDF Render Stage -->
-  <div id="pdfExportStage" aria-hidden="true"></div>
-
   <script>
-    // Optional: Paste your Google Apps Script Web App (/exec) URL below to auto-log records
     const GOOGLE_SHEET_WEBHOOK = "";
 
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
     let sigCanvas, sigCtx, isDrawing = false;
     let clientIpAddress = "Fetching IP...";
+    let latestAppPayload = null;
+    let lastReportText = "";
+    let lastApplicationPlainText = "";
+    let lastPdfFileName = "A171_Bn_Leave_Application_2027.pdf";
 
     window.addEventListener('DOMContentLoaded', () => {
       const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
@@ -292,6 +258,10 @@
             clientIpAddress = d.ip;
             const ipSlot = document.getElementById('authIpValue');
             if (ipSlot) ipSlot.textContent = clientIpAddress;
+            if (latestAppPayload) {
+              latestAppPayload.ipAddress = clientIpAddress;
+              renderGeneratedApplicationSection();
+            }
           }
         })
         .catch(() => {
@@ -360,6 +330,10 @@
           try {
             localStorage.setItem('crpf_drawn_sig_2027', drawnSignatureDataUrl);
           } catch (err) {}
+          if (latestAppPayload) {
+            latestAppPayload.signatureDataUrl = drawnSignatureDataUrl;
+            renderGeneratedApplicationSection();
+          }
         }
       }
 
@@ -382,6 +356,10 @@
       try {
         localStorage.removeItem('crpf_drawn_sig_2027');
       } catch (err) {}
+      if (latestAppPayload) {
+        latestAppPayload.signatureDataUrl = "";
+        renderGeneratedApplicationSection();
+      }
     }
 
     function applyLogoSrc(src) {
@@ -409,7 +387,6 @@
       reader.readAsDataURL(file);
     }
 
-    // 2027 Gazetted & Restricted Holidays
     const HOLIDAY_DATA = {
       2027: {
         GH: ["2027-01-26","2027-03-10","2027-03-26","2027-04-15","2027-08-15","2027-10-02","2027-10-08","2027-10-09","2027-10-29","2027-12-25"],
@@ -514,9 +491,302 @@
       }
     }
 
-    let lastReportText = '';
-    let lastApplicationPlainText = '';
-    let lastPdfFileName = 'A171_Bn_Leave_Application_2027.pdf';
+    function onLanguageChange() {
+      if (latestAppPayload) {
+        latestAppPayload.lang = document.getElementById('appLang').value;
+        renderGeneratedApplicationSection();
+      }
+    }
+
+    function setAppLanguageFromCard(lang) {
+      const selectEl = document.getElementById('appLang');
+      if (selectEl) selectEl.value = lang;
+      if (latestAppPayload) {
+        latestAppPayload.lang = lang;
+        renderGeneratedApplicationSection();
+      }
+    }
+
+    function buildApplicationContent(payload) {
+      const isHindi = payload.lang === 'hi';
+      const daysWord = isHindi
+        ? `${payload.applied} दिन ${payload.type}`
+        : `${payload.applied} ${payload.applied === 1 ? 'day' : 'days'} ${payload.type}`;
+
+      const purposeText = payload.purpose || (isHindi ? 'घरेलू समस्या' : 'Domestic problem');
+      const nameText = payload.personName || '____________________';
+      const rankText = payload.rank || '____________';
+      const forceNoText = payload.forceNo || '____________';
+      const permText = payload.joinedPerms || '';
+
+      if (isHindi) {
+        const subjectLine = `विषय: ${daysWord} अवकाश स्वीकृत करने हेतु आवेदन पत्र।`;
+        const permHindi = permText ? ` (${permText} की अनुमति सहित)` : '';
+        const bodyPara1 = `महोदय, सविनय निवेदन है कि मैं ए/171 वाहिनी, केरिपुबल में सेवारत हूँ तथा मुझे ${purposeText} के कारण दिनांक ${payload.effectiveStartStr} से ${daysWord} अवकाश की आवश्यकता है${permHindi}।`;
+        const bodyPara2 = `उपरोक्त तथ्यों को ध्यान में रखते हुए कृपया मुझे ${daysWord} अवकाश प्रदान करने की कृपा करें। आपकी इस कृपा के लिए मैं आपका सदा आभारी रहूँगा।`;
+
+        const plainText = [
+          `सेवा में,`,
+          `कम्पनी कमांडर महोदय,`,
+          `ए/171 वाहिनी, केरिपुबल,`,
+          `लुआंगकाओ, तामेंगलोंग (मणिपुर)`,
+          ``,
+          `माध्यम: उचित माध्यम से`,
+          ``,
+          subjectLine,
+          ``,
+          `महोदय,`,
+          bodyPara1,
+          ``,
+          bodyPara2,
+          ``,
+          `भवदीय,`,
+          ``,
+          `(आवेदक के हस्ताक्षर)`,
+          ``,
+          `नाम: ${nameText}`,
+          `पद: ${rankText}`,
+          `बल सं.: ${forceNoText}`,
+          `वाहिनी: ए/171 वाहिनी, केरिपुबल`,
+          `दिनांक: ${payload.todayStr}`,
+          ``,
+          `--- डिजिटल प्रमाणीकरण विवरण (Digital Authentication) ---`,
+          `संदर्भ सं. (Ref ID): ${payload.docRefId}`,
+          `आईपी पता (IP Address): ${payload.ipAddress}`,
+          `समय (Timestamp): ${payload.generatedAtStr} IST`,
+          `हस्ताक्षर स्थिति: ${payload.sigAuthStatus}`,
+          `उपकरण / माध्यम: ${payload.shortPlatform}`
+        ].join('\n');
+
+        const html = `
+          <div class="space-y-1">
+            <p>सेवा में,</p>
+            <p>कम्पनी कमांडर महोदय,</p>
+            <p>ए/171 वाहिनी, केरिपुबल,</p>
+            <p>लुआंगकाओ, तामेंगलोंग (मणिपुर)</p>
+          </div>
+          <p class="pt-1"><strong>माध्यम:</strong> उचित माध्यम से</p>
+          <p class="pt-2"><strong>विषय:</strong> ${escapeHtml(daysWord)} अवकाश स्वीकृत करने हेतु आवेदन पत्र।</p>
+          <div class="pt-2 space-y-2.5">
+            <p>महोदय,</p>
+            <p>सविनय निवेदन है कि मैं <strong>ए/171 वाहिनी, केरिपुबल</strong> में सेवारत हूँ तथा मुझे <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.effectiveStartStr)}</strong> से <strong>${escapeHtml(daysWord)}</strong> अवकाश की आवश्यकता है${permText ? ` <strong>(${escapeHtml(permText)} की अनुमति सहित)</strong>` : ''}।</p>
+            <p>उपरोक्त तथ्यों को ध्यान में रखते हुए कृपया मुझे <strong>${escapeHtml(daysWord)}</strong> अवकाश प्रदान करने की कृपा करें। आपकी इस कृपा के लिए मैं आपका सदा आभारी रहूँगा।</p>
+          </div>
+          <div class="pt-5">
+            <p>भवदीय,</p>
+            ${payload.signatureDataUrl
+              ? `<div class="mt-3 mb-1"><img src="${payload.signatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+              : `<p class="mt-7 mb-1 text-slate-700">(आवेदक के हस्ताक्षर)</p>`}
+            <div class="mt-2 space-y-0.5">
+              <p><strong>नाम:</strong> ${escapeHtml(nameText)}</p>
+              <p><strong>पद:</strong> ${escapeHtml(rankText)}</p>
+              <p><strong>बल सं.:</strong> ${escapeHtml(forceNoText)}</p>
+              <p><strong>वाहिनी:</strong> ए/171 वाहिनी, केरिपुबल</p>
+              <p><strong>दिनांक:</strong> ${escapeHtml(payload.todayStr)}</p>
+            </div>
+          </div>
+          <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+            <p><strong>डिजिटल प्रमाणीकरण विवरण (Digital Authentication):</strong></p>
+            <p>Ref ID: ${escapeHtml(payload.docRefId)} | Signature: ${escapeHtml(payload.sigAuthStatus)}</p>
+            <p>IP Address: <span id="authIpValue">${escapeHtml(payload.ipAddress)}</span> | Timestamp: ${escapeHtml(payload.generatedAtStr)} IST</p>
+            <p>Platform: ${escapeHtml(payload.shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+          </div>
+        `;
+
+        const pdfLines = [
+          "Sewa Mein,",
+          "Company Commander Mahoday,",
+          "A/171 Bn, CRPF,",
+          "Luangkao, Tamenglong (Manipur)",
+          "",
+          "Madhyam / Through: Proper Channel",
+          "",
+          `Vishay / Subject: Application for ${daysWord} Leave`,
+          "",
+          "Mahoday,",
+          `Savinay nivedan hai ki main A/171 Bn, CRPF mein sewarat hoon tatha mujhe ${purposeText} ke kaaran dinank ${payload.effectiveStartStr} se ${daysWord} avkash ki aavashyakta hai${permText ? ` (${permText} ki anumati sahit)` : ""}.`,
+          "",
+          `Uprokt tathyon ko dhyan mein rakhte hue kripya mujhe ${daysWord} avkash pradan karne ki kripa karein. Aapki is kripa ke liye main aapka sada aabhari rahoonga.`,
+          "",
+          "Bhavdiya,",
+          "",
+          payload.signatureDataUrl ? "[Signature Attached]" : "(Aavedak ke Hastakshar)",
+          "",
+          `Naam / Name: ${nameText}`,
+          `Pad / Rank: ${rankText}`,
+          `Bal San. / Force No.: ${forceNoText}`,
+          `Vahini / Unit: A/171 Bn, CRPF`,
+          `Dinank / Date: ${payload.todayStr}`,
+          "",
+          "--- Digital Authentication Details ---",
+          `Language Version: Hindi`,
+          `Ref ID: ${payload.docRefId}`,
+          `IP Address: ${payload.ipAddress}`,
+          `Timestamp: ${payload.generatedAtStr} IST`,
+          `Signature Status: ${payload.sigAuthStatus}`,
+          `Device / Platform: ${payload.shortPlatform}`
+        ];
+
+        return {
+          plainText,
+          html,
+          pdfLines,
+          fileName: `Leave_Application_Hindi_${payload.safeNameSlug}_2027.pdf`
+        };
+      }
+
+      // English Version
+      const permEng = permText ? ` with permission of ${permText}` : '';
+      const plainText = [
+        `To,`,
+        `The Officer Commanding,`,
+        `A/171 Bn, CRPF,`,
+        `Luangkao, Tamenglong (Manipur)`,
+        ``,
+        `Through: Proper Channel`,
+        ``,
+        `Subject: Application for grant of ${daysWord}`,
+        ``,
+        `R/Sir,`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysWord} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        ``,
+        `Keeping in view of above, kindly grant me ${daysWord} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        ``,
+        `Yours faithfully,`,
+        ``,
+        `(Signature of Applicant)`,
+        ``,
+        `Name: ${nameText}`,
+        `Rank: ${rankText}`,
+        `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`,
+        `Date: ${payload.todayStr}`,
+        ``,
+        `--- Digital Authentication Footer ---`,
+        `Ref ID: ${payload.docRefId}`,
+        `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`,
+        `Signature Status: ${payload.sigAuthStatus}`,
+        `Device/Platform: ${payload.shortPlatform}`
+      ].join('\n');
+
+      const html = `
+        <div class="space-y-1">
+          <p>To,</p>
+          <p>The Officer Commanding,</p>
+          <p>A/171 Bn, CRPF,</p>
+          <p>Luangkao, Tamenglong (Manipur)</p>
+        </div>
+        <p class="pt-1"><strong>Through:</strong> Proper Channel</p>
+        <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysWord)}</p>
+        <div class="pt-2 space-y-2.5">
+          <p>R/Sir,</p>
+          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysWord)}</strong> w.e.f. <strong>${escapeHtml(payload.effectiveStartStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
+          <p>Keeping in view of above, kindly grant me <strong>${escapeHtml(daysWord)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
+        </div>
+        <div class="pt-5">
+          <p>Yours faithfully,</p>
+          ${payload.signatureDataUrl
+            ? `<div class="mt-3 mb-1"><img src="${payload.signatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+            : `<p class="mt-7 mb-1 text-slate-700">(Signature of Applicant)</p>`}
+          <div class="mt-2 space-y-0.5">
+            <p><strong>Name:</strong> ${escapeHtml(nameText)}</p>
+            <p><strong>Rank:</strong> ${escapeHtml(rankText)}</p>
+            <p><strong>Force No.:</strong> ${escapeHtml(forceNoText)}</p>
+            <p><strong>Unit:</strong> A/171 Bn, CRPF</p>
+            <p><strong>Date:</strong> ${escapeHtml(payload.todayStr)}</p>
+          </div>
+        </div>
+        <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+          <p><strong>Digital Authentication Details:</strong></p>
+          <p>Ref ID: ${escapeHtml(payload.docRefId)} | Signature: ${escapeHtml(payload.sigAuthStatus)}</p>
+          <p>IP Address: <span id="authIpValue">${escapeHtml(payload.ipAddress)}</span> | Timestamp: ${escapeHtml(payload.generatedAtStr)} IST</p>
+          <p>Platform: ${escapeHtml(payload.shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+        </div>
+      `;
+
+      const pdfLines = [
+        "To,",
+        "The Officer Commanding,",
+        "A/171 Bn, CRPF,",
+        "Luangkao, Tamenglong (Manipur)",
+        "",
+        "Through: Proper Channel",
+        "",
+        `Subject: Application for grant of ${daysWord}`,
+        "",
+        "R/Sir,",
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysWord} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        "",
+        `Keeping in view of above, kindly grant me ${daysWord} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        "",
+        "Yours faithfully,",
+        "",
+        payload.signatureDataUrl ? "[Signature Attached]" : "(Signature of Applicant)",
+        "",
+        `Name: ${nameText}`,
+        `Rank: ${rankText}`,
+        `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`,
+        `Date: ${payload.todayStr}`,
+        "",
+        "--- Digital Authentication Footer ---",
+        `Language Version: English`,
+        `Ref ID: ${payload.docRefId}`,
+        `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`,
+        `Signature Status: ${payload.sigAuthStatus}`,
+        `Device/Platform: ${payload.shortPlatform}`
+      ];
+
+      return {
+        plainText,
+        html,
+        pdfLines,
+        fileName: `Leave_Application_English_${payload.safeNameSlug}_2027.pdf`
+      };
+    }
+
+    function renderGeneratedApplicationSection() {
+      const container = document.getElementById('generatedAppWrapper');
+      if (!container || !latestAppPayload) return;
+
+      const content = buildApplicationContent(latestAppPayload);
+      lastApplicationPlainText = content.plainText;
+      lastPdfFileName = content.fileName;
+
+      const isHindi = latestAppPayload.lang === 'hi';
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-bold">
+            <button type="button" onclick="setAppLanguageFromCard('en')"
+                    class="px-2.5 py-1 rounded-md transition ${!isHindi ? 'bg-blue-900 text-white' : 'text-slate-700'}">
+              English
+            </button>
+            <button type="button" onclick="setAppLanguageFromCard('hi')"
+                    class="px-2.5 py-1 rounded-md transition ${isHindi ? 'bg-blue-900 text-white' : 'text-slate-700'}">
+              हिन्दी
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyApplicationText()"
+                    class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1.5 rounded-lg">
+              Copy Text
+            </button>
+            <button type="button" id="sharePdfBtn" onclick="shareApplicationAsPdfWhatsApp()"
+                    class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg">
+              Share PDF on WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed bg-white">
+          ${content.html}
+        </div>
+      `;
+    }
 
     function calc() {
       clearError();
@@ -525,6 +795,7 @@
       const rank = document.getElementById('rank').value;
       const personName = document.getElementById('personName').value.trim();
       const purpose = document.getElementById('purpose').value.trim();
+      const appLang = document.getElementById('appLang').value;
 
       const type = document.getElementById('type').value;
       const startStr = document.getElementById('start').value;
@@ -574,7 +845,6 @@
         };
       }
 
-      // 1. Check continuous holidays IMMEDIATELY BEFORE requestedStart (Prefix)
       let effectiveStart = new Date(requestedStart);
       let prevCursor = new Date(requestedStart);
       prevCursor.setDate(prevCursor.getDate() - 1);
@@ -600,7 +870,6 @@
         }
       }
 
-      // 2. Count leave days starting from requestedStart
       let counted = 0;
       let cur = new Date(requestedStart);
       let end = new Date(requestedStart);
@@ -632,7 +901,6 @@
         cur.setDate(cur.getDate() + 1);
       }
 
-      // 3. Check continuous holidays IMMEDIATELY AFTER end (Suffix)
       let nxt = new Date(cur);
       while (true) {
         const info = getHolInfo(nxt);
@@ -657,7 +925,6 @@
 
       const allPermItems = [...prefixItems, ...midItems, ...suffixItems];
 
-      // Journey Time & Reporting Date
       let jtStart = null, jtEnd = null;
       if (jt > 0) {
         jtStart = new Date(end);
@@ -671,7 +938,6 @@
 
       const totalStay = Math.round((end - effectiveStart) / 86400000) + 1 + jt;
 
-      // Format Permissible Holidays String
       const formattedPerms = allPermItems.map(item => `${item.dateStr} ${item.label}`);
       const joinedPerms = formattedPerms.length > 0
         ? (formattedPerms.length > 1
@@ -683,7 +949,6 @@
       const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
       const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(effectiveStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
 
-      // Build Personnel Info Rows if provided
       let personRowsHtml = '';
       let personShareLines = [];
       if (forceNo) {
@@ -703,16 +968,6 @@
         personShareLines.push(`Purpose: ${purpose}`);
       }
 
-      // Build Formal Leave Application Data
-      const appDaysLabel = `${applied} ${applied === 1 ? 'day' : 'days'} ${type}`;
-      const appPurpose = purpose ? escapeHtml(purpose) : 'Domestic problem';
-      const appName = personName ? escapeHtml(personName) : '____________________';
-      const appRank = rank ? escapeHtml(rank) : '____________';
-      const appForceNo = forceNo ? escapeHtml(forceNo) : '____________';
-      const appPermissionClause = joinedPerms
-        ? ` with permission of <strong>${escapeHtml(joinedPerms)}</strong>`
-        : '';
-
       const nowObj = new Date();
       const todayStr = dmy(nowObj);
       const generatedAtStr = nowObj.toLocaleString('en-IN', {
@@ -727,90 +982,28 @@
       const shortPlatform = navigator.platform || navigator.userAgent.slice(0, 40);
       const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
       const sigAuthStatus = drawnSignatureDataUrl ? "Digitally Drawn & Attached" : "Unsigned Draft";
-
       const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
-      lastPdfFileName = `Leave_Application_${safeNameSlug}_2027.pdf`;
 
-      const signatureBlockHtml = drawnSignatureDataUrl
-        ? `<div style="margin-top: 12px; margin-bottom: 6px;"><img src="${drawnSignatureDataUrl}" alt="Signature of Applicant" style="height: 56px; max-width: 190px; object-fit: contain; display: block;"></div>`
-        : `<p style="margin-top: 28px; margin-bottom: 6px;">(Signature of Applicant)</p>`;
+      latestAppPayload = {
+        lang: appLang,
+        forceNo,
+        rank,
+        personName,
+        purpose,
+        type,
+        applied,
+        effectiveStartStr: dmy(effectiveStart),
+        joinedPerms,
+        todayStr,
+        generatedAtStr,
+        shortPlatform,
+        docRefId,
+        sigAuthStatus,
+        ipAddress: clientIpAddress,
+        signatureDataUrl: drawnSignatureDataUrl,
+        safeNameSlug
+      };
 
-      const applicationBodyHtml = `
-        <div style="margin-bottom: 14px;">
-          <p style="margin: 0;">To,</p>
-          <p style="margin: 0;">The Officer Commanding,</p>
-          <p style="margin: 0;">A/171 Bn, CRPF,</p>
-          <p style="margin: 0;">Luangkao, Tamenglong (Manipur)</p>
-        </div>
-
-        <p style="margin: 12px 0;"><strong>Through:</strong> Proper Channel</p>
-
-        <p style="margin: 14px 0;"><strong>Subject:</strong> Application for grant of ${escapeHtml(appDaysLabel)}</p>
-
-        <div style="margin-top: 14px;">
-          <p style="margin: 0 0 10px 0;">R/Sir,</p>
-          <p style="margin: 0 0 10px 0;">
-            With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(appDaysLabel)}</strong> w.e.f. <strong>${dmy(effectiveStart)}</strong>${appPermissionClause} due to <strong>${appPurpose}</strong>.
-          </p>
-          <p style="margin: 0;">
-            Keeping in view of above, kindly grant me <strong>${escapeHtml(appDaysLabel)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.
-          </p>
-        </div>
-
-        <div style="margin-top: 22px;">
-          <p style="margin: 0;">Yours faithfully,</p>
-          ${signatureBlockHtml}
-          <div style="margin-top: 8px; line-height: 1.45;">
-            <p style="margin: 0;"><strong>Name:</strong> ${appName}</p>
-            <p style="margin: 0;"><strong>Rank:</strong> ${appRank}</p>
-            <p style="margin: 0;"><strong>Force No.:</strong> ${appForceNo}</p>
-            <p style="margin: 0;"><strong>Unit:</strong> A/171 Bn, CRPF</p>
-            <p style="margin: 0;"><strong>Date:</strong> ${todayStr}</p>
-          </div>
-        </div>
-
-        <div style="margin-top: 28px; padding-top: 12px; font-size: 12px; line-height: 1.45;">
-          <p style="margin: 0;"><strong>Digital Authentication Details:</strong></p>
-          <p style="margin: 0;">Ref ID: ${escapeHtml(docRefId)} | Signature: ${escapeHtml(sigAuthStatus)}</p>
-          <p style="margin: 0;">IP Address: <span id="authIpValue">${escapeHtml(clientIpAddress)}</span> | Timestamp: ${escapeHtml(generatedAtStr)} IST</p>
-          <p style="margin: 0;">Platform: ${escapeHtml(shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
-        </div>
-      `;
-
-      lastApplicationPlainText = [
-        `To,`,
-        `The Officer Commanding,`,
-        `A/171 Bn, CRPF,`,
-        `Luangkao, Tamenglong (Manipur)`,
-        ``,
-        `Through: Proper Channel`,
-        ``,
-        `Subject: Application for grant of ${appDaysLabel}`,
-        ``,
-        `R/Sir,`,
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${appDaysLabel} w.e.f. ${dmy(effectiveStart)}${joinedPerms ? ` with permission of ${joinedPerms}` : ''} due to ${purpose || 'Domestic problem'}.`,
-        ``,
-        `Keeping in view of above, kindly grant me ${appDaysLabel} as requested above. For this act of your kindness I shall remain grateful to you.`,
-        ``,
-        `Yours faithfully,`,
-        ``,
-        `(Signature of Applicant)`,
-        ``,
-        `Name: ${personName || '____________________'}`,
-        `Rank: ${rank || '____________'}`,
-        `Force No.: ${forceNo || '____________'}`,
-        `Unit: A/171 Bn, CRPF`,
-        `Date: ${todayStr}`,
-        ``,
-        `--- Digital Authentication Footer ---`,
-        `Ref ID: ${docRefId}`,
-        `IP Address: ${clientIpAddress}`,
-        `Generated On: ${generatedAtStr} IST`,
-        `Signature Status: ${sigAuthStatus}`,
-        `Device/Platform: ${shortPlatform}`
-      ].join('\n');
-
-      // Build WhatsApp Share Summary
       lastReportText = [
         `*A/171 Bn LEAVE 2027 - REPORT*`,
         ...personShareLines,
@@ -818,18 +1011,11 @@
         `IP: ${clientIpAddress} | Ref: ${docRefId}`
       ].join('\n');
 
-      // Populate dedicated PDF stage so PDF never renders blank
-      const exportStage = document.getElementById('pdfExportStage');
-      if (exportStage) {
-        exportStage.innerHTML = applicationBodyHtml;
-      }
-
       const resEl = document.getElementById('res');
       resEl.classList.remove('hidden');
       resEl.innerHTML = `
         <div class="space-y-5">
-          <!-- Calculation Summary Card -->
-          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5 no-print">
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5">
             <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
               <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
               <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
@@ -891,30 +1077,12 @@
             </div>
           </div>
 
-          <!-- Generated Leave Application Paper (No Borders) -->
-          <div class="bg-white rounded-2xl p-5 sm:p-7">
-            <div class="flex items-center justify-between pb-2.5 mb-4 no-print">
-              <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">GENERATED LEAVE APPLICATION</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="copyApplicationText()"
-                        class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1.5 rounded-lg">
-                  Copy Text
-                </button>
-                <button type="button" id="sharePdfBtn" onclick="shareApplicationAsPdfWhatsApp()"
-                        class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg">
-                  Share PDF on WhatsApp
-                </button>
-              </div>
-            </div>
-
-            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed bg-white">
-              ${applicationBodyHtml}
-            </div>
-          </div>
+          <div id="generatedAppWrapper" class="bg-white rounded-2xl p-5 sm:p-7"></div>
         </div>
       `;
 
-      // Optional Google Sheet Logging
+      renderGeneratedApplicationSection();
+
       if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
         fetch(GOOGLE_SHEET_WEBHOOK, {
           method: "POST",
@@ -925,6 +1093,7 @@
             rank: rank,
             name: personName,
             purpose: purpose,
+            language: appLang,
             type: type,
             days: applied,
             start: dmy(effectiveStart),
@@ -943,63 +1112,84 @@
       }
     }
 
+    function createNonBlankPdfBlob() {
+      if (!latestAppPayload || !window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("jsPDF not available");
+      }
+
+      const content = buildApplicationContent(latestAppPayload);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 48;
+      const maxWidth = pageWidth - marginX * 2;
+      let y = 54;
+
+      doc.setFont("times", "normal");
+      doc.setFontSize(11.5);
+      doc.setTextColor(0, 0, 0);
+
+      for (let i = 0; i < content.pdfLines.length; i++) {
+        const line = content.pdfLines[i];
+
+        if (line === "[Signature Attached]" && latestAppPayload.signatureDataUrl) {
+          if (y + 52 > pageHeight - 40) {
+            doc.addPage();
+            y = 54;
+          }
+          try {
+            doc.addImage(latestAppPayload.signatureDataUrl, "PNG", marginX, y, 120, 42);
+            y += 50;
+            continue;
+          } catch (imgErr) {
+            // Fallback to text label if image fails
+          }
+        }
+
+        const wrapped = doc.splitTextToSize(line || " ", maxWidth);
+        const lineHeight = line ? 16 : 9;
+
+        for (let j = 0; j < wrapped.length; j++) {
+          if (y + lineHeight > pageHeight - 40) {
+            doc.addPage();
+            y = 54;
+          }
+          doc.text(wrapped[j], marginX, y);
+          y += lineHeight;
+        }
+      }
+
+      return doc.output("blob");
+    }
+
     async function shareApplicationAsPdfWhatsApp() {
-      const exportStage = document.getElementById('pdfExportStage');
+      if (!latestAppPayload) {
+        alert("Pehle application generate karein.");
+        return;
+      }
+
       const btn = document.getElementById('sharePdfBtn');
-
-      if (!exportStage || !exportStage.innerHTML.trim()) {
-        alert('Pehle application generate karein.');
-        return;
-      }
-      if (typeof html2pdf === 'undefined') {
-        alert('PDF library load ho rahi hai, kripya 2 second baad dobara try karein.');
-        return;
-      }
-
       const origText = btn ? btn.textContent : '';
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Generating PDF...';
+        btn.textContent = 'Preparing PDF...';
       }
 
-      // Temporarily place exportStage into visible viewport at high z-index with solid white bg for reliable capture
-      const prevStyle = exportStage.getAttribute('style') || '';
-      exportStage.style.position = 'fixed';
-      exportStage.style.left = '0';
-      exportStage.style.top = '0';
-      exportStage.style.width = '794px';
-      exportStage.style.backgroundColor = '#ffffff';
-      exportStage.style.color = '#000000';
-      exportStage.style.zIndex = '99999';
-      exportStage.style.opacity = '1';
-
-      const opt = {
-        margin: [10, 12, 10, 12],
-        filename: lastPdfFileName,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          windowWidth: 794
-        },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-
       try {
-        const pdfBlob = await html2pdf().set(opt).from(exportStage).outputPdf('blob');
-        const pdfFile = new File([pdfBlob], lastPdfFileName, { type: 'application/pdf' });
+        const pdfBlob = createNonBlankPdfBlob();
+        const pdfFile = new File([pdfBlob], lastPdfFileName, { type: "application/pdf" });
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
           await navigator.share({
-            title: 'A/171 Bn LEAVE 2027 - Leave Application',
-            text: lastReportText || 'Leave Application PDF - A/171 Bn CRPF',
+            title: "A/171 Bn LEAVE 2027 - Leave Application",
+            text: lastReportText || "Leave Application PDF - A/171 Bn CRPF",
             files: [pdfFile]
           });
         } else {
           const downloadUrl = URL.createObjectURL(pdfBlob);
-          const a = document.createElement('a');
+          const a = document.createElement("a");
           a.href = downloadUrl;
           a.download = lastPdfFileName;
           document.body.appendChild(a);
@@ -1008,15 +1198,14 @@
           setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
 
           const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${lastPdfFileName})`);
-          window.open(`https://wa.me/?text=${waText}`, '_blank');
+          window.open(`https://wa.me/?text=${waText}`, "_blank");
         }
       } catch (err) {
-        alert('PDF generate karte waqt dikkat aayi. Kripya dobara try karein.');
+        alert("PDF share karte waqt dikkat aayi. Kripya dobara try karein.");
       } finally {
-        exportStage.setAttribute('style', prevStyle);
         if (btn) {
           btn.disabled = false;
-          btn.textContent = origText || 'Share PDF on WhatsApp';
+          btn.textContent = origText || "Share PDF on WhatsApp";
         }
       }
     }
