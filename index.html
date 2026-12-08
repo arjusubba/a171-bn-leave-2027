@@ -18,9 +18,29 @@
       background-color: #f1f5f9;
     }
     @media print {
-      body { background: #fff; padding: 0; }
-      .no-print { display: none !important; }
-      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; max-width: 100% !important; }
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+      #applicationPaper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 18mm 20mm !important;
+        font-family: "Times New Roman", Times, serif !important;
+        font-size: 13pt !important;
+        line-height: 1.55 !important;
+        color: #000 !important;
+      }
     }
   </style>
 </head>
@@ -44,7 +64,7 @@
     </div>
 
     <!-- Main Header -->
-    <div class="p-5 sm:p-6 text-center border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
+    <div class="p-5 sm:p-6 text-center border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white no-print">
       <a href="#top" onclick="copyAppLink(event)" class="inline-block group focus:outline-none">
         <div class="relative mx-auto w-28 h-28 rounded-2xl bg-white p-1.5 shadow-md border border-slate-200 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
           <img id="mainLogoImg" src="1796718361335.png" alt="CRPF Logo" class="w-full h-full object-contain">
@@ -56,7 +76,7 @@
       </a>
 
       <!-- Optional Local Logo Selector -->
-      <div class="mt-2 no-print">
+      <div class="mt-2">
         <input type="file" id="logoPicker" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
         <button type="button" onclick="document.getElementById('logoPicker').click()"
                 class="text-[11px] font-semibold text-slate-500 hover:text-blue-700 underline underline-offset-2">
@@ -82,7 +102,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="forceNo" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Force No (9 Digits)</label>
-            <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 045123456"
+            <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 041412298"
                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           </div>
@@ -113,8 +133,25 @@
 
         <div>
           <label for="purpose" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Purpose of Leave</label>
-          <input type="text" id="purpose" placeholder="e.g. Domestic Work / Sister Marriage / Medical"
+          <input type="text" id="purpose" placeholder="e.g. Domestic problem / Sister Marriage / Medical"
                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+        </div>
+
+        <!-- Applicant Signature Upload -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Upload Signature (For Application)</label>
+          <div class="flex items-center gap-2.5">
+            <input type="file" id="sigPicker" accept="image/*" class="hidden" onchange="handleSigUpload(event)">
+            <button type="button" onclick="document.getElementById('sigPicker').click()"
+                    class="px-3.5 py-2 bg-white hover:bg-indigo-50 border border-slate-300 hover:border-indigo-500 rounded-xl text-xs font-bold text-indigo-800 transition shrink-0">
+              Choose Signature Image
+            </button>
+            <div id="sigPreviewWrap" class="hidden flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+              <img id="sigPreviewImg" src="" alt="Signature" class="h-8 max-w-[110px] object-contain">
+              <button type="button" onclick="clearSignature()" class="text-[11px] font-bold text-red-600 hover:underline">Remove</button>
+            </div>
+            <span id="sigStatusText" class="text-xs text-slate-500">No signature uploaded</span>
+          </div>
         </div>
       </div>
 
@@ -164,7 +201,7 @@
 
       <button type="button" onclick="calc()"
               class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 active:scale-[0.99] text-white font-extrabold text-base rounded-xl shadow-md transition-all tracking-wide">
-        CALCULATE KARO
+        CALCULATE &amp; GENERATE APPLICATION
       </button>
     </div>
 
@@ -172,7 +209,7 @@
     <div id="res" class="hidden px-5 pb-6 sm:px-6"></div>
 
     <!-- Footer Tag -->
-    <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+    <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500 no-print">
       <span>A/171 Bn CRPF Leave Utility</span>
       <a href="#top" onclick="copyAppLink(event)" class="inline-flex items-center gap-1.5 font-bold text-blue-900 hover:underline">
         <img src="1796718361335.png" alt="CRPF" class="footer-logo w-4 h-4 rounded-sm object-contain">
@@ -185,10 +222,16 @@
     // Optional: Paste your Google Apps Script Web App (/exec) URL below to auto-log records
     const GOOGLE_SHEET_WEBHOOK = "";
 
+    let uploadedSignatureDataUrl = "";
+
     window.addEventListener('DOMContentLoaded', () => {
       const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
       if (savedLogo) {
         applyLogoSrc(savedLogo);
+      }
+      const savedSig = localStorage.getItem('crpf_applicant_sig_2027');
+      if (savedSig) {
+        setSignaturePreview(savedSig);
       }
     });
 
@@ -215,6 +258,38 @@
         } catch (err) {}
       };
       reader.readAsDataURL(file);
+    }
+
+    function setSignaturePreview(dataUrl) {
+      uploadedSignatureDataUrl = dataUrl;
+      document.getElementById('sigPreviewImg').src = dataUrl;
+      document.getElementById('sigPreviewWrap').classList.remove('hidden');
+      document.getElementById('sigStatusText').classList.add('hidden');
+    }
+
+    function handleSigUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        setSignaturePreview(dataUrl);
+        try {
+          localStorage.setItem('crpf_applicant_sig_2027', dataUrl);
+        } catch (err) {}
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSignature() {
+      uploadedSignatureDataUrl = "";
+      document.getElementById('sigPicker').value = "";
+      document.getElementById('sigPreviewImg').src = "";
+      document.getElementById('sigPreviewWrap').classList.add('hidden');
+      document.getElementById('sigStatusText').classList.remove('hidden');
+      try {
+        localStorage.removeItem('crpf_applicant_sig_2027');
+      } catch (err) {}
     }
 
     // 2027 Gazetted & Restricted Holidays
@@ -275,6 +350,14 @@
       });
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function showError(msg) {
       const box = document.getElementById('errorBox');
       box.textContent = msg;
@@ -315,6 +398,7 @@
     }
 
     let lastReportText = '';
+    let lastApplicationPlainText = '';
 
     function calc() {
       clearError();
@@ -331,7 +415,7 @@
       const rhUsed = parseInt(document.getElementById('rhUsed').value, 10);
 
       if (forceNo && !/^\d{9}$/.test(forceNo)) {
-        showError('Force No poora 9 digits ka hona chahiye (e.g. 045123456)!');
+        showError('Force No poora 9 digits ka hona chahiye (e.g. 041412298)!');
         return;
       }
 
@@ -368,241 +452,4 @@
           isGH: cal.GH.includes(dStr),
           ghName: cal.GHNames[dStr] || '',
           isRH: cal.RH.includes(dStr),
-          rhName: cal.RHNames[dStr] || ''
-        };
-      }
-
-      // EL Prefix Check
-      if (type === 'EL') {
-        while (true) {
-          const info = getHolInfo(cur);
-          if (info.isSun) {
-            permItems.push({ dateStr: dmy(cur), label: 'Sunday (Prefix)' });
-            cur.setDate(cur.getDate() + 1);
-          } else if (info.isGH) {
-            permItems.push({ dateStr: dmy(cur), label: `GH - ${info.ghName} (Prefix)` });
-            cur.setDate(cur.getDate() + 1);
-          } else if (info.isRH && rhLeft > 0) {
-            permItems.push({ dateStr: dmy(cur), label: `RH - ${info.rhName} (Prefix)` });
-            rhLeft--;
-            rhCount++;
-            cur.setDate(cur.getDate() + 1);
-          } else {
-            break;
-          }
-        }
-      }
-
-      let end = new Date(cur);
-
-      // Main Leave Counting Loop
-      while (counted < applied) {
-        const info = getHolInfo(cur);
-        let isFree = false;
-
-        if (type === 'CL') {
-          if (info.isSun) {
-            isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: 'Sunday' });
-          } else if (info.isGH) {
-            isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: `GH (${info.ghName})` });
-          } else if (info.isRH && rhLeft > 0) {
-            isFree = true;
-            permItems.push({ dateStr: dmy(cur), label: `RH (${info.rhName})` });
-            rhLeft--;
-            rhCount++;
-          }
-        }
-
-        if (!isFree) {
-          counted++;
-        }
-
-        end = new Date(cur);
-        cur.setDate(cur.getDate() + 1);
-        if (counted >= applied) break;
-      }
-
-      // EL Suffix Check
-      if (type === 'EL') {
-        let nxt = new Date(cur);
-        while (true) {
-          const info = getHolInfo(nxt);
-          if (info.isSun) {
-            permItems.push({ dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isGH) {
-            permItems.push({ dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isRH && rhLeft > 0) {
-            permItems.push({ dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
-            rhLeft--;
-            rhCount++;
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else {
-            break;
-          }
-        }
-      }
-
-      // Journey Time & Reporting Date
-      let jtStart = null, jtEnd = null;
-      if (jt > 0) {
-        jtStart = new Date(end);
-        jtStart.setDate(jtStart.getDate() + 1);
-        jtEnd = new Date(end);
-        jtEnd.setDate(jtEnd.getDate() + jt);
-      }
-
-      const reporting = new Date(end);
-      reporting.setDate(reporting.getDate() + jt + 1);
-
-      const totalStay = Math.round((end - start) / 86400000) + 1 + jt;
-
-      // Format Leave Summary Sentence
-      let permissionPart = '';
-      if (permItems.length > 0) {
-        const formattedPerms = permItems.map(item => `${item.dateStr} ${item.label}`);
-        const joinedPerms = formattedPerms.length > 1
-          ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
-          : formattedPerms[0];
-        permissionPart = ` with permission ${joinedPerms}`;
-      }
-      const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
-      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(start)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
-
-      // Build Personnel Info Rows if provided
-      let personRowsHtml = '';
-      let personShareLines = [];
-      if (forceNo) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${forceNo}</td></tr>`;
-        personShareLines.push(`Force No: ${forceNo}`);
-      }
-      if (rank) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${rank}</td></tr>`;
-        personShareLines.push(`Rank: ${rank}`);
-      }
-      if (personName) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${personName}</td></tr>`;
-        personShareLines.push(`Name: ${personName}`);
-      }
-      if (purpose) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${purpose}</td></tr>`;
-        personShareLines.push(`Purpose: ${purpose}`);
-      }
-
-      // Build WhatsApp Share Summary
-      lastReportText = [
-        `*A/171 Bn LEAVE 2027 - REPORT*`,
-        ...personShareLines,
-        `*Leave Summary:* ${leaveSummaryText}`
-      ].join('\n');
-
-      const resEl = document.getElementById('res');
-      resEl.classList.remove('hidden');
-      resEl.innerHTML = `
-        <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5">
-          <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
-            <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
-            <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
-          </div>
-
-          <table class="w-full text-sm">
-            <tbody class="divide-y divide-blue-100">
-              ${personRowsHtml}
-              <tr>
-                <td class="py-2 text-slate-600">Leave Type</td>
-                <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">Leave Start</td>
-                <td class="py-2 text-right font-bold text-slate-900">${fmt(start)}</td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">Leave End</td>
-                <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">Permissible Holidays</td>
-                <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">RH Use Hue</td>
-                <td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">JT - Wapasi</td>
-                <td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td>
-              </tr>
-              <tr class="bg-red-50/80">
-                <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
-                <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">
-                  ${fmt(reporting)}
-                  <span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span>
-                </td>
-              </tr>
-              <tr>
-                <td class="py-2 text-slate-600">Total Ghar Par</td>
-                <td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="mt-3 pt-3 border-t border-blue-200">
-            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
-            <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
-              ${leaveSummaryText}
-            </div>
-          </div>
-
-          <div class="mt-4 grid grid-cols-2 gap-2.5 no-print">
-            <button type="button" onclick="shareWhatsApp()"
-                    class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-              WhatsApp Share
-            </button>
-            <button type="button" onclick="window.print()"
-                    class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition">
-              Print / Save PDF
-            </button>
-          </div>
-        </div>
-      `;
-
-      // Optional Google Sheet Logging
-      if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
-        fetch(GOOGLE_SHEET_WEBHOOK, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            forceNo: forceNo,
-            rank: rank,
-            name: personName,
-            purpose: purpose,
-            type: type,
-            days: applied,
-            start: dmy(start),
-            end: dmy(end),
-            freeHolidays: permItems.length,
-            rhUsed: rhCount,
-            jt: jt,
-            reporting: dmy(reporting),
-            totalStay: totalStay,
-            summary: leaveSummaryText
-          })
-        }).catch(() => {});
-      }
-    }
-
-    function shareWhatsApp() {
-      if (!lastReportText) return;
-      const url = `https://wa.me/?text=${encodeURIComponent(lastReportText)}`;
-      window.open(url, '_blank');
-    }
-  </script>
-</body>
-</html>
+          rhName
