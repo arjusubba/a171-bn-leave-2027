@@ -17,6 +17,9 @@
       font-family: 'Inter', Arial, sans-serif;
       background-color: #f1f5f9;
     }
+    #sigCanvas {
+      touch-action: none;
+    }
     @media print {
       body {
         background: #fff !important;
@@ -137,20 +140,53 @@
                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
 
-        <!-- Applicant Signature Upload -->
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Upload Signature (For Application)</label>
-          <div class="flex items-center gap-2.5">
+        <!-- Applicant Signature (Upload or Draw) -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Applicant Signature (Upload / Draw)</label>
+            <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-[11px] font-bold">
+              <button type="button" id="tabUploadSig" onclick="switchSigMode('upload')"
+                      class="px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition">
+                Upload Image
+              </button>
+              <button type="button" id="tabDrawSig" onclick="switchSigMode('draw')"
+                      class="px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition">
+                Draw Signature
+              </button>
+            </div>
+          </div>
+
+          <!-- Upload Mode -->
+          <div id="sigUploadPanel" class="flex flex-wrap items-center gap-2.5">
             <input type="file" id="sigPicker" accept="image/*" class="hidden" onchange="handleSigUpload(event)">
             <button type="button" onclick="document.getElementById('sigPicker').click()"
                     class="px-3.5 py-2 bg-white hover:bg-indigo-50 border border-slate-300 hover:border-indigo-500 rounded-xl text-xs font-bold text-indigo-800 transition shrink-0">
               Choose Signature Image
             </button>
-            <div id="sigPreviewWrap" class="hidden flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-              <img id="sigPreviewImg" src="" alt="Signature" class="h-8 max-w-[110px] object-contain">
-              <button type="button" onclick="clearSignature()" class="text-[11px] font-bold text-red-600 hover:underline">Remove</button>
+            <span id="sigStatusText" class="text-xs text-slate-500">No signature selected</span>
+          </div>
+
+          <!-- Draw Mode -->
+          <div id="sigDrawPanel" class="hidden space-y-2">
+            <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+              <canvas id="sigCanvas" width="420" height="120" class="w-full h-28 block cursor-crosshair bg-white"></canvas>
             </div>
-            <span id="sigStatusText" class="text-xs text-slate-500">No signature uploaded</span>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">Upar box mein signature draw karein</span>
+              <button type="button" onclick="clearDrawnSignature()"
+                      class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg transition">
+                Clear Pad
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Signature Preview -->
+          <div id="sigPreviewWrap" class="hidden mt-2 flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Signature Ready</span>
+              <img id="sigPreviewImg" src="" alt="Signature" class="h-9 max-w-[140px] object-contain">
+            </div>
+            <button type="button" onclick="clearSignature()" class="text-xs font-bold text-red-600 hover:underline">Remove</button>
           </div>
         </div>
       </div>
@@ -223,17 +259,106 @@
     const GOOGLE_SHEET_WEBHOOK = "";
 
     let uploadedSignatureDataUrl = "";
+    let hasDrawnStroke = false;
+    let sigCanvas, sigCtx, isDrawing = false;
 
     window.addEventListener('DOMContentLoaded', () => {
       const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
       if (savedLogo) {
         applyLogoSrc(savedLogo);
       }
+      initSignaturePad();
       const savedSig = localStorage.getItem('crpf_applicant_sig_2027');
       if (savedSig) {
         setSignaturePreview(savedSig);
       }
     });
+
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('sigCanvas');
+      if (!sigCanvas) return;
+      sigCtx = sigCanvas.getContext('2d');
+      sigCtx.strokeStyle = '#0f172a';
+      sigCtx.lineWidth = 2.6;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+
+      function getCoords(e) {
+        const rect = sigCanvas.getBoundingClientRect();
+        const scaleX = sigCanvas.width / rect.width;
+        const scaleY = sigCanvas.height / rect.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      }
+
+      function startDraw(e) {
+        isDrawing = true;
+        hasDrawnStroke = true;
+        const pt = getCoords(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(pt.x, pt.y);
+      }
+
+      function moveDraw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pt = getCoords(e);
+        sigCtx.lineTo(pt.x, pt.y);
+        sigCtx.stroke();
+      }
+
+      function endDraw() {
+        if (!isDrawing) return;
+        isDrawing = false;
+        sigCtx.closePath();
+        if (hasDrawnStroke) {
+          const dataUrl = sigCanvas.toDataURL('image/png');
+          setSignaturePreview(dataUrl);
+          try {
+            localStorage.setItem('crpf_applicant_sig_2027', dataUrl);
+          } catch (err) {}
+        }
+      }
+
+      sigCanvas.addEventListener('mousedown', startDraw);
+      sigCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+
+      sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+    }
+
+    function switchSigMode(mode) {
+      const uploadPanel = document.getElementById('sigUploadPanel');
+      const drawPanel = document.getElementById('sigDrawPanel');
+      const tabUpload = document.getElementById('tabUploadSig');
+      const tabDraw = document.getElementById('tabDrawSig');
+
+      if (mode === 'draw') {
+        uploadPanel.classList.add('hidden');
+        drawPanel.classList.remove('hidden');
+        tabDraw.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition';
+        tabUpload.className = 'px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition';
+      } else {
+        drawPanel.classList.add('hidden');
+        uploadPanel.classList.remove('hidden');
+        tabUpload.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition';
+        tabDraw.className = 'px-2.5 py-1 rounded-md text-slate-700 hover:text-indigo-900 transition';
+      }
+    }
+
+    function clearDrawnSignature() {
+      if (sigCtx && sigCanvas) {
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      }
+      hasDrawnStroke = false;
+      clearSignature();
+    }
 
     function applyLogoSrc(src) {
       const mainImg = document.getElementById('mainLogoImg');
@@ -283,6 +408,10 @@
 
     function clearSignature() {
       uploadedSignatureDataUrl = "";
+      hasDrawnStroke = false;
+      if (sigCtx && sigCanvas) {
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      }
       document.getElementById('sigPicker').value = "";
       document.getElementById('sigPreviewImg').src = "";
       document.getElementById('sigPreviewWrap').classList.add('hidden');
@@ -452,4 +581,343 @@
           isGH: cal.GH.includes(dStr),
           ghName: cal.GHNames[dStr] || '',
           isRH: cal.RH.includes(dStr),
-          rhName
+          rhName: cal.RHNames[dStr] || ''
+        };
+      }
+
+      // EL Prefix Check
+      if (type === 'EL') {
+        while (true) {
+          const info = getHolInfo(cur);
+          if (info.isSun) {
+            permItems.push({ dateStr: dmy(cur), label: 'Sunday (Prefix)' });
+            cur.setDate(cur.getDate() + 1);
+          } else if (info.isGH) {
+            permItems.push({ dateStr: dmy(cur), label: `GH - ${info.ghName} (Prefix)` });
+            cur.setDate(cur.getDate() + 1);
+          } else if (info.isRH && rhLeft > 0) {
+            permItems.push({ dateStr: dmy(cur), label: `RH - ${info.rhName} (Prefix)` });
+            rhLeft--;
+            rhCount++;
+            cur.setDate(cur.getDate() + 1);
+          } else {
+            break;
+          }
+        }
+      }
+
+      let end = new Date(cur);
+
+      // Main Leave Counting Loop
+      while (counted < applied) {
+        const info = getHolInfo(cur);
+        let isFree = false;
+
+        if (type === 'CL') {
+          if (info.isSun) {
+            isFree = true;
+            permItems.push({ dateStr: dmy(cur), label: 'Sunday' });
+          } else if (info.isGH) {
+            isFree = true;
+            permItems.push({ dateStr: dmy(cur), label: `GH (${info.ghName})` });
+          } else if (info.isRH && rhLeft > 0) {
+            isFree = true;
+            permItems.push({ dateStr: dmy(cur), label: `RH (${info.rhName})` });
+            rhLeft--;
+            rhCount++;
+          }
+        }
+
+        if (!isFree) {
+          counted++;
+        }
+
+        end = new Date(cur);
+        cur.setDate(cur.getDate() + 1);
+        if (counted >= applied) break;
+      }
+
+      // EL Suffix Check
+      if (type === 'EL') {
+        let nxt = new Date(cur);
+        while (true) {
+          const info = getHolInfo(nxt);
+          if (info.isSun) {
+            permItems.push({ dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else if (info.isGH) {
+            permItems.push({ dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else if (info.isRH && rhLeft > 0) {
+            permItems.push({ dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
+            rhLeft--;
+            rhCount++;
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else {
+            break;
+          }
+        }
+      }
+
+      // Journey Time & Reporting Date
+      let jtStart = null, jtEnd = null;
+      if (jt > 0) {
+        jtStart = new Date(end);
+        jtStart.setDate(jtStart.getDate() + 1);
+        jtEnd = new Date(end);
+        jtEnd.setDate(jtEnd.getDate() + jt);
+      }
+
+      const reporting = new Date(end);
+      reporting.setDate(reporting.getDate() + jt + 1);
+
+      const totalStay = Math.round((end - start) / 86400000) + 1 + jt;
+
+      // Format Leave Summary Sentence
+      let permissionPart = '';
+      if (permItems.length > 0) {
+        const formattedPerms = permItems.map(item => `${item.dateStr} ${item.label}`);
+        const joinedPerms = formattedPerms.length > 1
+          ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
+          : formattedPerms[0];
+        permissionPart = ` with permission ${joinedPerms}`;
+      }
+      const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
+      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(start)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+
+      // Build Personnel Info Rows if provided
+      let personRowsHtml = '';
+      let personShareLines = [];
+      if (forceNo) {
+        personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`;
+        personShareLines.push(`Force No: ${forceNo}`);
+      }
+      if (rank) {
+        personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`;
+        personShareLines.push(`Rank: ${rank}`);
+      }
+      if (personName) {
+        personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`;
+        personShareLines.push(`Name: ${personName}`);
+      }
+      if (purpose) {
+        personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`;
+        personShareLines.push(`Purpose: ${purpose}`);
+      }
+
+      // Build Formal Leave Application Data
+      const appDaysLabel = `${applied} ${applied === 1 ? 'day' : 'days'} ${type}`;
+      const appPurpose = purpose ? escapeHtml(purpose) : 'domestic work';
+      const appName = personName ? escapeHtml(personName) : '____________________';
+      const appRank = rank ? escapeHtml(rank) : '____________';
+      const appForceNo = forceNo ? escapeHtml(forceNo) : '____________';
+      const todayStr = dmy(new Date());
+
+      const signatureBlockHtml = uploadedSignatureDataUrl
+        ? `<div class="mt-3 mb-1"><img src="${uploadedSignatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+        : `<p class="mt-7 mb-1 text-slate-700">(Signature of Applicant)</p>`;
+
+      lastApplicationPlainText = [
+        `To,`,
+        `The Officer Commanding,`,
+        `A/171 Bn, CRPF,`,
+        `Luangkao, Tamenglong (Manipur)`,
+        ``,
+        `Through: Proper Channel`,
+        ``,
+        `Subject: Application for grant of ${appDaysLabel}`,
+        ``,
+        `R/Sir,`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${appDaysLabel} w.e.f. ${dmy(start)} due to ${purpose || 'domestic work'}.`,
+        ``,
+        `Keeping in view of above, kindly grant me ${appDaysLabel} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        ``,
+        `Yours faithfully,`,
+        ``,
+        `(Signature of Applicant)`,
+        ``,
+        `Name: ${personName || '____________________'}`,
+        `Rank: ${rank || '____________'}`,
+        `Force No.: ${forceNo || '____________'}`,
+        `Unit: A/171 Bn, CRPF`,
+        `Date: ${todayStr}`
+      ].join('\n');
+
+      // Build WhatsApp Share Summary
+      lastReportText = [
+        `*A/171 Bn LEAVE 2027 - REPORT*`,
+        ...personShareLines,
+        `*Leave Summary:* ${leaveSummaryText}`
+      ].join('\n');
+
+      const resEl = document.getElementById('res');
+      resEl.classList.remove('hidden');
+      resEl.innerHTML = `
+        <div class="space-y-5">
+          <!-- Calculation Summary Card (hidden on print so clean application prints) -->
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5 no-print">
+            <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
+              <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
+              <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
+            </div>
+
+            <table class="w-full text-sm">
+              <tbody class="divide-y divide-blue-100">
+                ${personRowsHtml}
+                <tr>
+                  <td class="py-2 text-slate-600">Leave Type</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">Leave Start</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${fmt(start)}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">Leave End</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">Permissible Holidays</td>
+                  <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">RH Use Hue</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">JT - Wapasi</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td>
+                </tr>
+                <tr class="bg-red-50/80">
+                  <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
+                  <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">
+                    ${fmt(reporting)}
+                    <span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-slate-600">Total Ghar Par</td>
+                  <td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="mt-3 pt-3 border-t border-blue-200">
+              <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
+              <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
+                ${leaveSummaryText}
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="shareWhatsApp()"
+                      class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                WhatsApp Share
+              </button>
+              <button type="button" onclick="window.print()"
+                      class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Generated Leave Application Paper -->
+          <div class="bg-white border-2 border-slate-300 rounded-2xl p-5 sm:p-7 shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-4 no-print">
+              <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">GENERATED LEAVE APPLICATION</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyApplicationText()"
+                        class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                  Copy Text
+                </button>
+                <button type="button" onclick="window.print()"
+                        class="text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 px-2.5 py-1 rounded-lg">
+                  Print Application
+                </button>
+              </div>
+            </div>
+
+            <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed space-y-3">
+              <div>
+                <p>To,</p>
+                <p>The Officer Commanding,</p>
+                <p>A/171 Bn, CRPF,</p>
+                <p>Luangkao, Tamenglong (Manipur)</p>
+              </div>
+
+              <p class="pt-1"><strong>Through:</strong> Proper Channel</p>
+
+              <p class="pt-2"><strong>Subject:</strong> Application for grant of ${appDaysLabel}</p>
+
+              <div class="pt-2 space-y-2.5">
+                <p>R/Sir,</p>
+                <p class="text-justify">
+                  With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${appDaysLabel}</strong> w.e.f. <strong>${dmy(start)}</strong> due to <strong>${appPurpose}</strong>.
+                </p>
+                <p class="text-justify">
+                  Keeping in view of above, kindly grant me <strong>${appDaysLabel}</strong> as requested above. For this act of your kindness I shall remain grateful to you.
+                </p>
+              </div>
+
+              <div class="pt-5">
+                <p>Yours faithfully,</p>
+                ${signatureBlockHtml}
+                <div class="mt-2 space-y-0.5">
+                  <p><strong>Name:</strong> ${appName}</p>
+                  <p><strong>Rank:</strong> ${appRank}</p>
+                  <p><strong>Force No.:</strong> ${appForceNo}</p>
+                  <p><strong>Unit:</strong> A/171 Bn, CRPF</p>
+                  <p><strong>Date:</strong> ${todayStr}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Optional Google Sheet Logging
+      if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
+        fetch(GOOGLE_SHEET_WEBHOOK, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            forceNo: forceNo,
+            rank: rank,
+            name: personName,
+            purpose: purpose,
+            type: type,
+            days: applied,
+            start: dmy(start),
+            end: dmy(end),
+            freeHolidays: permItems.length,
+            rhUsed: rhCount,
+            jt: jt,
+            reporting: dmy(reporting),
+            totalStay: totalStay,
+            summary: leaveSummaryText
+          })
+        }).catch(() => {});
+      }
+    }
+
+    function copyApplicationText() {
+      if (!lastApplicationPlainText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastApplicationPlainText).then(() => {
+          alert('Leave Application text copied!');
+        }).catch(() => {});
+      }
+    }
+
+    function shareWhatsApp() {
+      if (!lastReportText) return;
+      const url = `https://wa.me/?text=${encodeURIComponent(lastReportText)}`;
+      window.open(url, '_blank');
+    }
+  </script>
+</body>
+</html>
