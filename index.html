@@ -12,11 +12,15 @@
   <meta name="theme-color" content="#1e3a8a">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
     body {
-      font-family: 'Inter', Arial, sans-serif;
+      font-family: 'Inter', 'Noto Sans Devanagari', Arial, sans-serif;
       background-color: #f1f5f9;
+    }
+    .hindi-mangal {
+      font-family: 'Noto Sans Devanagari', 'Mangal', Arial, sans-serif;
     }
     #sigCanvas {
       touch-action: none;
@@ -25,6 +29,19 @@
     #applicationPaper * {
       border: none !important;
       box-shadow: none !important;
+    }
+    #hindiPdfRenderBox {
+      position: fixed;
+      left: -10000px;
+      top: 0;
+      width: 794px;
+      background-color: #ffffff;
+      color: #000000;
+      padding: 42px 48px;
+      font-family: 'Noto Sans Devanagari', 'Mangal', Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      z-index: -1;
     }
   </style>
 </head>
@@ -117,7 +134,7 @@
 
         <div>
           <label for="purpose" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Purpose of Leave</label>
-          <input type="text" id="purpose" placeholder="e.g. Domestic problem / Sister Marriage / Medical"
+          <input type="text" id="purpose" placeholder="e.g. घरेलू समस्या / Domestic problem"
                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
 
@@ -127,7 +144,7 @@
           <select id="appLang" onchange="onLanguageChange()"
                   class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
             <option value="en">English Version</option>
-            <option value="hi">हिन्दी Version (Hindi)</option>
+            <option value="hi">हिन्दी (मंगल) Version</option>
           </select>
         </div>
 
@@ -172,7 +189,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label for="days" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Total Days Applied</label>
-          <input type="number" id="days" value="27" min="1" max="60"
+          <input type="number" id="days" value="15" min="1" max="60"
                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
 
@@ -214,6 +231,9 @@
       </a>
     </div>
   </div>
+
+  <!-- Hidden Mangal Hindi Render Container for True Devanagari PDF -->
+  <div id="hindiPdfRenderBox" class="hindi-mangal" aria-hidden="true"></div>
 
   <script>
     const GOOGLE_SHEET_WEBHOOK = "";
@@ -509,21 +529,22 @@
 
     function buildApplicationContent(payload) {
       const isHindi = payload.lang === 'hi';
-      const daysWord = isHindi
-        ? `${payload.applied} दिन ${payload.type}`
-        : `${payload.applied} ${payload.applied === 1 ? 'day' : 'days'} ${payload.type}`;
+      const leaveKindHindi = payload.type === 'EL' ? 'अर्जित अवकाश' : 'आकस्मिक अवकाश';
+      const leaveKindTagHindi = payload.type === 'EL' ? 'अर्जित (EL) अवकाश' : 'आकस्मिक (CL) अवकाश';
+      const daysHindiText = `${payload.applied} दिनों का ${leaveKindTagHindi}`;
+      const daysHindiPrayerText = `${payload.applied} दिनों की ${leaveKindHindi}`;
+      const daysEngText = `${payload.applied} ${payload.applied === 1 ? 'day' : 'days'} ${payload.type}`;
 
       const purposeText = payload.purpose || (isHindi ? 'घरेलू समस्या' : 'Domestic problem');
-      const nameText = payload.personName || '____________________';
-      const rankText = payload.rank || '____________';
-      const forceNoText = payload.forceNo || '____________';
+      const nameText = payload.personName || '____________';
+      const rankText = payload.rank || '________';
+      const forceNoText = payload.forceNo || '________';
       const permText = payload.joinedPerms || '';
 
       if (isHindi) {
-        const subjectLine = `विषय: ${daysWord} अवकाश स्वीकृत करने हेतु आवेदन पत्र।`;
-        const permHindi = permText ? ` (${permText} की अनुमति सहित)` : '';
-        const bodyPara1 = `महोदय, सविनय निवेदन है कि मैं ए/171 वाहिनी, केरिपुबल में सेवारत हूँ तथा मुझे ${purposeText} के कारण दिनांक ${payload.effectiveStartStr} से ${daysWord} अवकाश की आवश्यकता है${permHindi}।`;
-        const bodyPara2 = `उपरोक्त तथ्यों को ध्यान में रखते हुए कृपया मुझे ${daysWord} अवकाश प्रदान करने की कृपा करें। आपकी इस कृपा के लिए मैं आपका सदा आभारी रहूँगा।`;
+        const permClauseHindi = permText ? ` ${permText} की अनुमति सहित` : '';
+        const para1Hindi = `महोदय, सविनय निवेदन है कि प्रार्थी बल संख्या ${forceNoText} पद ${rankText} नाम ${nameText} का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में ए/171 में कार्यरत है और प्रार्थी अपनी ${purposeText} के कारण दिनांक ${payload.effectiveStartStr} को ${daysHindiText}${permClauseHindi} जाना चाहता है।`;
+        const para2Hindi = `अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए ${daysHindiPrayerText} प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।`;
 
         const plainText = [
           `सेवा में,`,
@@ -531,16 +552,16 @@
           `ए/171 वाहिनी, केरिपुबल,`,
           `लुआंगकाओ, तामेंगलोंग (मणिपुर)`,
           ``,
-          `माध्यम: उचित माध्यम से`,
+          `द्वारा: निर्धारित प्रणाली`,
           ``,
-          subjectLine,
+          `विषय: ${daysHindiText} स्वीकृत करने हेतु आवेदन पत्र।`,
           ``,
           `महोदय,`,
-          bodyPara1,
+          para1Hindi,
           ``,
-          bodyPara2,
+          para2Hindi,
           ``,
-          `भवदीय,`,
+          `आपका आज्ञाकारी,`,
           ``,
           `(आवेदक के हस्ताक्षर)`,
           ``,
@@ -559,21 +580,21 @@
         ].join('\n');
 
         const html = `
-          <div class="space-y-1">
+          <div class="hindi-mangal space-y-1">
             <p>सेवा में,</p>
             <p>कम्पनी कमांडर महोदय,</p>
             <p>ए/171 वाहिनी, केरिपुबल,</p>
             <p>लुआंगकाओ, तामेंगलोंग (मणिपुर)</p>
           </div>
-          <p class="pt-1"><strong>माध्यम:</strong> उचित माध्यम से</p>
-          <p class="pt-2"><strong>विषय:</strong> ${escapeHtml(daysWord)} अवकाश स्वीकृत करने हेतु आवेदन पत्र।</p>
-          <div class="pt-2 space-y-2.5">
+          <p class="hindi-mangal pt-1"><strong>द्वारा:</strong> निर्धारित प्रणाली</p>
+          <p class="hindi-mangal pt-2"><strong>विषय:</strong> ${escapeHtml(daysHindiText)} स्वीकृत करने हेतु आवेदन पत्र।</p>
+          <div class="hindi-mangal pt-2 space-y-2.5">
             <p>महोदय,</p>
-            <p>सविनय निवेदन है कि मैं <strong>ए/171 वाहिनी, केरिपुबल</strong> में सेवारत हूँ तथा मुझे <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.effectiveStartStr)}</strong> से <strong>${escapeHtml(daysWord)}</strong> अवकाश की आवश्यकता है${permText ? ` <strong>(${escapeHtml(permText)} की अनुमति सहित)</strong>` : ''}।</p>
-            <p>उपरोक्त तथ्यों को ध्यान में रखते हुए कृपया मुझे <strong>${escapeHtml(daysWord)}</strong> अवकाश प्रदान करने की कृपा करें। आपकी इस कृपा के लिए मैं आपका सदा आभारी रहूँगा।</p>
+            <p>सविनय निवेदन है कि प्रार्थी बल संख्या <strong>${escapeHtml(forceNoText)}</strong> पद <strong>${escapeHtml(rankText)}</strong> नाम <strong>${escapeHtml(nameText)}</strong> का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में <strong>ए/171</strong> में कार्यरत है और प्रार्थी अपनी <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.effectiveStartStr)}</strong> को <strong>${escapeHtml(daysHindiText)}</strong>${permText ? ` <strong>${escapeHtml(permText)}</strong> की अनुमति सहित` : ''} जाना चाहता है।</p>
+            <p>अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए <strong>${escapeHtml(daysHindiPrayerText)}</strong> प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।</p>
           </div>
-          <div class="pt-5">
-            <p>भवदीय,</p>
+          <div class="hindi-mangal pt-5">
+            <p>आपका आज्ञाकारी,</p>
             ${payload.signatureDataUrl
               ? `<div class="mt-3 mb-1"><img src="${payload.signatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
               : `<p class="mt-7 mb-1 text-slate-700">(आवेदक के हस्ताक्षर)</p>`}
@@ -585,7 +606,7 @@
               <p><strong>दिनांक:</strong> ${escapeHtml(payload.todayStr)}</p>
             </div>
           </div>
-          <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+          <div class="hindi-mangal pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
             <p><strong>डिजिटल प्रमाणीकरण विवरण (Digital Authentication):</strong></p>
             <p>Ref ID: ${escapeHtml(payload.docRefId)} | Signature: ${escapeHtml(payload.sigAuthStatus)}</p>
             <p>IP Address: <span id="authIpValue">${escapeHtml(payload.ipAddress)}</span> | Timestamp: ${escapeHtml(payload.generatedAtStr)} IST</p>
@@ -593,45 +614,11 @@
           </div>
         `;
 
-        const pdfLines = [
-          "Sewa Mein,",
-          "Company Commander Mahoday,",
-          "A/171 Bn, CRPF,",
-          "Luangkao, Tamenglong (Manipur)",
-          "",
-          "Madhyam / Through: Proper Channel",
-          "",
-          `Vishay / Subject: Application for ${daysWord} Leave`,
-          "",
-          "Mahoday,",
-          `Savinay nivedan hai ki main A/171 Bn, CRPF mein sewarat hoon tatha mujhe ${purposeText} ke kaaran dinank ${payload.effectiveStartStr} se ${daysWord} avkash ki aavashyakta hai${permText ? ` (${permText} ki anumati sahit)` : ""}.`,
-          "",
-          `Uprokt tathyon ko dhyan mein rakhte hue kripya mujhe ${daysWord} avkash pradan karne ki kripa karein. Aapki is kripa ke liye main aapka sada aabhari rahoonga.`,
-          "",
-          "Bhavdiya,",
-          "",
-          payload.signatureDataUrl ? "[Signature Attached]" : "(Aavedak ke Hastakshar)",
-          "",
-          `Naam / Name: ${nameText}`,
-          `Pad / Rank: ${rankText}`,
-          `Bal San. / Force No.: ${forceNoText}`,
-          `Vahini / Unit: A/171 Bn, CRPF`,
-          `Dinank / Date: ${payload.todayStr}`,
-          "",
-          "--- Digital Authentication Details ---",
-          `Language Version: Hindi`,
-          `Ref ID: ${payload.docRefId}`,
-          `IP Address: ${payload.ipAddress}`,
-          `Timestamp: ${payload.generatedAtStr} IST`,
-          `Signature Status: ${payload.sigAuthStatus}`,
-          `Device / Platform: ${payload.shortPlatform}`
-        ];
-
         return {
+          isHindi: true,
           plainText,
           html,
-          pdfLines,
-          fileName: `Leave_Application_Hindi_${payload.safeNameSlug}_2027.pdf`
+          fileName: `Leave_Application_Hindi_Mangal_${payload.safeNameSlug}_2027.pdf`
         };
       }
 
@@ -645,12 +632,12 @@
         ``,
         `Through: Proper Channel`,
         ``,
-        `Subject: Application for grant of ${daysWord}`,
+        `Subject: Application for grant of ${daysEngText}`,
         ``,
         `R/Sir,`,
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysWord} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
         ``,
-        `Keeping in view of above, kindly grant me ${daysWord} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
         ``,
         `Yours faithfully,`,
         ``,
@@ -678,11 +665,11 @@
           <p>Luangkao, Tamenglong (Manipur)</p>
         </div>
         <p class="pt-1"><strong>Through:</strong> Proper Channel</p>
-        <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysWord)}</p>
+        <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysEngText)}</p>
         <div class="pt-2 space-y-2.5">
           <p>R/Sir,</p>
-          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysWord)}</strong> w.e.f. <strong>${escapeHtml(payload.effectiveStartStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
-          <p>Keeping in view of above, kindly grant me <strong>${escapeHtml(daysWord)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
+          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.effectiveStartStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
+          <p>Keeping in view of above, kindly grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
         </div>
         <div class="pt-5">
           <p>Yours faithfully,</p>
@@ -713,12 +700,12 @@
         "",
         "Through: Proper Channel",
         "",
-        `Subject: Application for grant of ${daysWord}`,
+        `Subject: Application for grant of ${daysEngText}`,
         "",
         "R/Sir,",
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysWord} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
         "",
-        `Keeping in view of above, kindly grant me ${daysWord} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
         "",
         "Yours faithfully,",
         "",
@@ -740,6 +727,7 @@
       ];
 
       return {
+        isHindi: false,
         plainText,
         html,
         pdfLines,
@@ -766,7 +754,7 @@
             </button>
             <button type="button" onclick="setAppLanguageFromCard('hi')"
                     class="px-2.5 py-1 rounded-md transition ${isHindi ? 'bg-blue-900 text-white' : 'text-slate-700'}">
-              हिन्दी
+              हिन्दी (मंगल)
             </button>
           </div>
 
@@ -1112,12 +1100,71 @@
       }
     }
 
-    function createNonBlankPdfBlob() {
+    async function createHindiMangalPdfBlob(content) {
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("PDF libraries not loaded");
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const renderBox = document.getElementById('hindiPdfRenderBox');
+      renderBox.innerHTML = content.html;
+
+      const prevStyle = renderBox.getAttribute('style') || '';
+      renderBox.style.position = 'fixed';
+      renderBox.style.left = '0';
+      renderBox.style.top = '0';
+      renderBox.style.width = '794px';
+      renderBox.style.backgroundColor = '#ffffff';
+      renderBox.style.color = '#000000';
+      renderBox.style.opacity = '1';
+      renderBox.style.zIndex = '99999';
+
+      try {
+        const canvas = await html2canvas(renderBox, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+        const usableWidth = pdfWidth - margin * 2;
+        const imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+        let heightLeft = imgHeight;
+        let position = margin;
+
+        pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+        heightLeft -= (pdfHeight - margin * 2);
+
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + margin;
+          pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+          heightLeft -= (pdfHeight - margin * 2);
+        }
+
+        return pdf.output('blob');
+      } finally {
+        renderBox.setAttribute('style', prevStyle);
+        renderBox.innerHTML = '';
+      }
+    }
+
+    function createEnglishVectorPdfBlob(content) {
       if (!latestAppPayload || !window.jspdf || !window.jspdf.jsPDF) {
         throw new Error("jsPDF not available");
       }
 
-      const content = buildApplicationContent(latestAppPayload);
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: "pt", format: "a4" });
 
@@ -1143,9 +1190,7 @@
             doc.addImage(latestAppPayload.signatureDataUrl, "PNG", marginX, y, 120, 42);
             y += 50;
             continue;
-          } catch (imgErr) {
-            // Fallback to text label if image fails
-          }
+          } catch (imgErr) {}
         }
 
         const wrapped = doc.splitTextToSize(line || " ", maxWidth);
@@ -1178,8 +1223,12 @@
       }
 
       try {
-        const pdfBlob = createNonBlankPdfBlob();
-        const pdfFile = new File([pdfBlob], lastPdfFileName, { type: "application/pdf" });
+        const content = buildApplicationContent(latestAppPayload);
+        const pdfBlob = content.isHindi
+          ? await createHindiMangalPdfBlob(content)
+          : createEnglishVectorPdfBlob(content);
+
+        const pdfFile = new File([pdfBlob], content.fileName, { type: "application/pdf" });
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
           await navigator.share({
@@ -1191,13 +1240,13 @@
           const downloadUrl = URL.createObjectURL(pdfBlob);
           const a = document.createElement("a");
           a.href = downloadUrl;
-          a.download = lastPdfFileName;
+          a.download = content.fileName;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
 
-          const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${lastPdfFileName})`);
+          const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${content.fileName})`);
           window.open(`https://wa.me/?text=${waText}`, "_blank");
         }
       } catch (err) {
