@@ -541,20 +541,24 @@
         else if (item.kind === 'SUN') sunDates.push(item.dateStr);
       });
 
-      const joinList = arr => {
-        if (arr.length === 0) return '';
-        if (arr.length === 1) return arr[0];
-        return arr.slice(0, -1).join(', ') + ' & ' + arr[arr.length - 1];
-      };
-
       const parts = [];
-      if (ghDates.length > 0) parts.push(`${joinList(ghDates)} GH`);
-      if (rhDates.length > 0) parts.push(`${joinList(rhDates)} RH`);
-      if (sunDates.length > 0) parts.push(`${joinList(sunDates)} being Sunday`);
+      if (ghDates.length > 0) {
+        parts.push(`${ghDates.join(', ')} GH`);
+      }
+      if (rhDates.length > 0) {
+        const rhStr = rhDates.length > 1
+          ? rhDates.slice(0, -1).join(', ') + ' & ' + rhDates[rhDates.length - 1]
+          : rhDates[0];
+        parts.push(`${rhStr} RH`);
+      }
+      if (sunDates.length > 0) {
+        const sunStr = sunDates.length > 1
+          ? sunDates.slice(0, -1).join(', ') + ' & ' + sunDates[sunDates.length - 1]
+          : sunDates[0];
+        parts.push(`${sunStr} being Sunday`);
+      }
 
-      if (parts.length === 0) return '';
-      if (parts.length === 1) return parts[0];
-      return parts.slice(0, -1).join(', ') + ', ' + parts[parts.length - 1];
+      return parts.join(', ');
     }
 
     function buildApplicationContent(payload) {
@@ -573,7 +577,7 @@
 
       if (isHindi) {
         const permClauseHindi = permText ? ` ${permText} की अनुमति सहित` : '';
-        const para1Hindi = `महोदय, सविनय निवेदन है कि प्रार्थी बल संख्या ${forceNoText} पद ${rankText} नाम ${nameText} का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में ए/171 में कार्यरत है और प्रार्थी अपनी ${purposeText} के कारण दिनांक ${payload.effectiveStartStr} को ${daysHindiText}${permClauseHindi} जाना चाहता है।`;
+        const para1Hindi = `महोदय, सविनय निवेदन है कि प्रार्थी बल संख्या ${forceNoText} पद ${rankText} नाम ${nameText} का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में ए/171 में कार्यरत है और प्रार्थी अपनी ${purposeText} के कारण दिनांक ${payload.wefDateStr} को ${daysHindiText}${permClauseHindi} जाना चाहता है।`;
         const para2Hindi = `अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए ${daysHindiPrayerText} प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।`;
 
         const plainText = [
@@ -620,7 +624,7 @@
           <p class="hindi-mangal pt-2"><strong>विषय:</strong> ${escapeHtml(daysHindiText)} स्वीकृत करने हेतु आवेदन पत्र।</p>
           <div class="hindi-mangal pt-2 space-y-2.5">
             <p>महोदय,</p>
-            <p>सविनय निवेदन है कि प्रार्थी बल संख्या <strong>${escapeHtml(forceNoText)}</strong> पद <strong>${escapeHtml(rankText)}</strong> नाम <strong>${escapeHtml(nameText)}</strong> का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में <strong>ए/171</strong> में कार्यरत है और प्रार्थी अपनी <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.effectiveStartStr)}</strong> को <strong>${escapeHtml(daysHindiText)}</strong>${permText ? ` <strong>${escapeHtml(permText)}</strong> की अनुमति सहित` : ''} जाना चाहता है।</p>
+            <p>सविनय निवेदन है कि प्रार्थी बल संख्या <strong>${escapeHtml(forceNoText)}</strong> पद <strong>${escapeHtml(rankText)}</strong> नाम <strong>${escapeHtml(nameText)}</strong> का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में <strong>ए/171</strong> में कार्यरत है और प्रार्थी अपनी <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.wefDateStr)}</strong> को <strong>${escapeHtml(daysHindiText)}</strong>${permText ? ` <strong>${escapeHtml(permText)}</strong> की अनुमति सहित` : ''} जाना चाहता है।</p>
             <p>अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए <strong>${escapeHtml(daysHindiPrayerText)}</strong> प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।</p>
           </div>
           <div class="hindi-mangal pt-5">
@@ -664,7 +668,7 @@
         `Subject: Application for grant of ${daysEngText}`,
         ``,
         `R/Sir,`,
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
         ``,
         `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
         ``,
@@ -697,7 +701,7 @@
         <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysEngText)}</p>
         <div class="pt-2 space-y-2.5">
           <p>R/Sir,</p>
-          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.effectiveStartStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
+          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
           <p>Keeping in view of above, kindly grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
         </div>
         <div class="pt-5">
@@ -732,7 +736,7 @@
         `Subject: Application for grant of ${daysEngText}`,
         "",
         "R/Sir,",
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.effectiveStartStr}${permEng} due to ${purposeText}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
         "",
         `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
         "",
@@ -860,35 +864,30 @@
         };
       }
 
-      // EL Prefix Check (only for EL when continuous holidays immediately precede requestedStart)
-      let effectiveStart = new Date(requestedStart);
-      if (type === 'EL') {
-        let prevCursor = new Date(requestedStart);
-        prevCursor.setDate(prevCursor.getDate() - 1);
-        let prefixTemp = [];
+      // Prefix Check: continuous holidays immediately before requestedStart
+      let prevCursor = new Date(requestedStart);
+      prevCursor.setDate(prevCursor.getDate() - 1);
+      let prefixTemp = [];
 
-        while (true) {
-          const info = getHolInfo(prevCursor);
-          if (info.isSun) {
-            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
-            effectiveStart = new Date(prevCursor);
-            prevCursor.setDate(prevCursor.getDate() - 1);
-          } else if (info.isGH) {
-            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
-            effectiveStart = new Date(prevCursor);
-            prevCursor.setDate(prevCursor.getDate() - 1);
-          } else if (info.isRH && rhLeft > 0) {
-            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
-            rhLeft--;
-            rhCount++;
-            effectiveStart = new Date(prevCursor);
-            prevCursor.setDate(prevCursor.getDate() - 1);
-          } else {
-            break;
-          }
+      while (true) {
+        const info = getHolInfo(prevCursor);
+        if (info.isSun) {
+          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else if (info.isGH) {
+          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else if (info.isRH && rhLeft > 0) {
+          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
+          rhLeft--;
+          rhCount++;
+          prevCursor.setDate(prevCursor.getDate() - 1);
+        } else {
+          break;
         }
-        permItems.push(...prefixTemp);
       }
+      const prefixDaysCount = prefixTemp.length;
+      permItems.push(...prefixTemp);
 
       // Main Leave Counting Loop
       let counted = 0;
@@ -957,12 +956,12 @@
       const reporting = new Date(end);
       reporting.setDate(reporting.getDate() + jt + 1);
 
-      const totalStay = Math.round((end - effectiveStart) / 86400000) + 1 + jt;
+      const totalStay = Math.round((end - requestedStart) / 86400000) + 1 + prefixDaysCount + jt;
 
       const joinedPerms = formatPermissibleSummary(permItems);
       const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
       const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
-      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(effectiveStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(requestedStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
 
       let personRowsHtml = '';
       let personShareLines = [];
@@ -1007,7 +1006,7 @@
         purpose,
         type,
         applied,
-        effectiveStartStr: dmy(effectiveStart),
+        wefDateStr: dmy(requestedStart),
         joinedPerms,
         todayStr,
         generatedAtStr,
@@ -1045,7 +1044,7 @@
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">Leave Start (w.e.f.)</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${fmt(effectiveStart)}</td>
+                  <td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td>
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">Leave End</td>
@@ -1111,7 +1110,7 @@
             language: appLang,
             type: type,
             days: applied,
-            start: dmy(effectiveStart),
+            start: dmy(requestedStart),
             end: dmy(end),
             freeHolidays: permItems.length,
             rhUsed: rhCount,
