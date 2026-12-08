@@ -181,7 +181,7 @@
 
         <div>
           <label for="start" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Start Date (2027)</label>
-          <input type="date" id="start" value="2027-10-04" min="2027-01-01" max="2027-12-31"
+          <input type="date" id="start" value="2027-03-08" min="2027-01-01" max="2027-12-31"
                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
       </div>
@@ -209,7 +209,7 @@
         <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           <option value="0">0 (2 RH Bache Hai)</option>
           <option value="1">1 RH (1 RH Bacha Hai)</option>
-          <option value="2">2 RH - Ab RH FREE nahi</option>
+          <option value="2">2 RH - RH nahi bacha he</option>
         </select>
       </div>
 
@@ -407,31 +407,104 @@
       reader.readAsDataURL(file);
     }
 
+    // Synced with 171 Bn CRPF Dibrugarh, Assam Calendar - 2027 (All Green-Marked Dates = RH)
     const HOLIDAY_DATA = {
       2027: {
-        GH: ["2027-01-26","2027-03-10","2027-03-26","2027-04-15","2027-08-15","2027-10-02","2027-10-08","2027-10-09","2027-10-29","2027-12-25"],
-        RH: ["2027-01-14","2027-04-19","2027-05-17","2027-05-20","2027-06-16","2027-10-06","2027-10-07","2027-11-14"],
+        GH: [
+          "2027-01-14",
+          "2027-01-26",
+          "2027-03-10",
+          "2027-03-26",
+          "2027-04-15",
+          "2027-04-19",
+          "2027-08-15",
+          "2027-10-02",
+          "2027-10-08",
+          "2027-10-09",
+          "2027-10-29",
+          "2027-12-25"
+        ],
+        RH: [
+          "2027-01-01",
+          "2027-01-15",
+          "2027-02-04",
+          "2027-02-11",
+          "2027-02-19",
+          "2027-02-20",
+          "2027-03-02",
+          "2027-03-05",
+          "2027-03-06",
+          "2027-03-22",
+          "2027-03-23",
+          "2027-04-07",
+          "2027-04-14",
+          "2027-05-10",
+          "2027-05-17",
+          "2027-05-20",
+          "2027-06-16",
+          "2027-07-05",
+          "2027-08-17",
+          "2027-09-04",
+          "2027-09-13",
+          "2027-10-01",
+          "2027-10-06",
+          "2027-10-07",
+          "2027-10-18",
+          "2027-10-28",
+          "2027-10-30",
+          "2027-11-04",
+          "2027-11-14",
+          "2027-11-24",
+          "2027-12-12",
+          "2027-12-24"
+        ],
         GHNames: {
-          "2027-01-26":"Republic Day",
-          "2027-03-10":"Id-ul-Fitr",
-          "2027-03-26":"Good Friday",
-          "2027-04-15":"Bohag Bihu",
-          "2027-08-15":"Independence Day",
-          "2027-10-02":"Gandhi Jayanti",
-          "2027-10-08":"Dussehra (Mahanavami)",
-          "2027-10-09":"Dussehra (Vijaya Dashami)",
-          "2027-10-29":"Diwali",
-          "2027-12-25":"Christmas"
+          "2027-01-14": "Makar Sankranti",
+          "2027-01-26": "Republic Day",
+          "2027-03-10": "Id-ul-Fitar",
+          "2027-03-26": "Good Friday",
+          "2027-04-15": "Bohag Bihu",
+          "2027-04-19": "Mahavir Jayanti",
+          "2027-08-15": "Independence Day",
+          "2027-10-02": "Gandhi Jayanti",
+          "2027-10-08": "Dussehra (Mahanavami)",
+          "2027-10-09": "Dussehra (Vijaya Dashami)",
+          "2027-10-29": "Diwali",
+          "2027-12-25": "Christmas Day"
         },
         RHNames: {
-          "2027-01-14":"Makar Sankranti",
-          "2027-04-19":"Mahavir Jayanti",
-          "2027-05-17":"Id-ul-Zuha",
-          "2027-05-20":"Buddha Purnima",
-          "2027-06-16":"Muharram",
-          "2027-10-06":"Dussehra RH",
-          "2027-10-07":"Dussehra RH",
-          "2027-11-14":"Guru Nanak Jayanti"
+          "2027-01-01": "New Year",
+          "2027-01-15": "RH",
+          "2027-02-04": "RH",
+          "2027-02-11": "RH",
+          "2027-02-19": "RH",
+          "2027-02-20": "RH",
+          "2027-03-02": "RH",
+          "2027-03-05": "RH",
+          "2027-03-06": "RH",
+          "2027-03-22": "RH",
+          "2027-03-23": "RH",
+          "2027-04-07": "RH",
+          "2027-04-14": "RH",
+          "2027-05-10": "RH",
+          "2027-05-17": "Id-ul-Zuha",
+          "2027-05-20": "Budh Purnima",
+          "2027-06-16": "Moharram",
+          "2027-07-05": "RH",
+          "2027-08-17": "RH",
+          "2027-09-04": "RH",
+          "2027-09-13": "RH",
+          "2027-10-01": "RH",
+          "2027-10-06": "RH",
+          "2027-10-07": "RH",
+          "2027-10-18": "RH",
+          "2027-10-28": "RH",
+          "2027-10-30": "RH",
+          "2027-11-04": "RH",
+          "2027-11-14": "Guru Nanak Jayanti",
+          "2027-11-24": "RH",
+          "2027-12-12": "RH",
+          "2027-12-24": "RH"
         }
       }
     };
@@ -864,7 +937,6 @@
         };
       }
 
-      // Prefix Check: continuous holidays immediately before requestedStart
       let prevCursor = new Date(requestedStart);
       prevCursor.setDate(prevCursor.getDate() - 1);
       let prefixTemp = [];
@@ -889,7 +961,6 @@
       const prefixDaysCount = prefixTemp.length;
       permItems.push(...prefixTemp);
 
-      // Main Leave Counting Loop
       let counted = 0;
       let cur = new Date(requestedStart);
       let end = new Date(requestedStart);
@@ -921,7 +992,6 @@
         cur.setDate(cur.getDate() + 1);
       }
 
-      // Suffix Check: continuous holidays immediately after `end`
       let nxt = new Date(cur);
       while (true) {
         const info = getHolInfo(nxt);
@@ -944,7 +1014,6 @@
         }
       }
 
-      // Journey Time & Reporting Date
       let jtStart = null, jtEnd = null;
       if (jt > 0) {
         jtStart = new Date(end);
