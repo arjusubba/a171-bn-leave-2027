@@ -181,7 +181,7 @@
 
         <div>
           <label for="start" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Start Date (2027)</label>
-          <input type="date" id="start" value="2027-01-04" min="2027-01-01" max="2027-12-31"
+          <input type="date" id="start" value="2027-10-04" min="2027-01-01" max="2027-12-31"
                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
         </div>
       </div>
@@ -410,7 +410,7 @@
     const HOLIDAY_DATA = {
       2027: {
         GH: ["2027-01-26","2027-03-10","2027-03-26","2027-04-15","2027-08-15","2027-10-02","2027-10-08","2027-10-09","2027-10-29","2027-12-25"],
-        RH: ["2027-01-14","2027-04-19","2027-05-17","2027-05-20","2027-06-16","2027-11-14"],
+        RH: ["2027-01-14","2027-04-19","2027-05-17","2027-05-20","2027-06-16","2027-10-06","2027-10-07","2027-11-14"],
         GHNames: {
           "2027-01-26":"Republic Day",
           "2027-03-10":"Id-ul-Fitr",
@@ -429,6 +429,8 @@
           "2027-05-17":"Id-ul-Zuha",
           "2027-05-20":"Buddha Purnima",
           "2027-06-16":"Muharram",
+          "2027-10-06":"Dussehra RH",
+          "2027-10-07":"Dussehra RH",
           "2027-11-14":"Guru Nanak Jayanti"
         }
       }
@@ -527,6 +529,34 @@
       }
     }
 
+    function formatPermissibleSummary(items) {
+      if (!items || items.length === 0) return '';
+      const ghDates = [];
+      const rhDates = [];
+      const sunDates = [];
+
+      items.forEach(item => {
+        if (item.kind === 'GH') ghDates.push(item.dateStr);
+        else if (item.kind === 'RH') rhDates.push(item.dateStr);
+        else if (item.kind === 'SUN') sunDates.push(item.dateStr);
+      });
+
+      const joinList = arr => {
+        if (arr.length === 0) return '';
+        if (arr.length === 1) return arr[0];
+        return arr.slice(0, -1).join(', ') + ' & ' + arr[arr.length - 1];
+      };
+
+      const parts = [];
+      if (ghDates.length > 0) parts.push(`${joinList(ghDates)} GH`);
+      if (rhDates.length > 0) parts.push(`${joinList(rhDates)} RH`);
+      if (sunDates.length > 0) parts.push(`${joinList(sunDates)} being Sunday`);
+
+      if (parts.length === 0) return '';
+      if (parts.length === 1) return parts[0];
+      return parts.slice(0, -1).join(', ') + ', ' + parts[parts.length - 1];
+    }
+
     function buildApplicationContent(payload) {
       const isHindi = payload.lang === 'hi';
       const leaveKindHindi = payload.type === 'EL' ? 'अर्जित अवकाश' : 'आकस्मिक अवकाश';
@@ -622,7 +652,6 @@
         };
       }
 
-      // English Version
       const permEng = permText ? ` with permission of ${permText}` : '';
       const plainText = [
         `To,`,
@@ -816,9 +845,7 @@
 
       let rhLeft = 2 - rhUsed;
       let rhCount = 0;
-      let prefixItems = [];
-      let midItems = [];
-      let suffixItems = [];
+      let permItems = [];
 
       function getHolInfo(dateObj) {
         const yr = dateObj.getFullYear();
@@ -833,31 +860,37 @@
         };
       }
 
+      // EL Prefix Check (only for EL when continuous holidays immediately precede requestedStart)
       let effectiveStart = new Date(requestedStart);
-      let prevCursor = new Date(requestedStart);
-      prevCursor.setDate(prevCursor.getDate() - 1);
+      if (type === 'EL') {
+        let prevCursor = new Date(requestedStart);
+        prevCursor.setDate(prevCursor.getDate() - 1);
+        let prefixTemp = [];
 
-      while (true) {
-        const info = getHolInfo(prevCursor);
-        if (info.isSun) {
-          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: 'Sunday (Prefix)' });
-          effectiveStart = new Date(prevCursor);
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else if (info.isGH) {
-          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: `GH - ${info.ghName} (Prefix)` });
-          effectiveStart = new Date(prevCursor);
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else if (info.isRH && rhLeft > 0) {
-          prefixItems.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), label: `RH - ${info.rhName} (Prefix)` });
-          rhLeft--;
-          rhCount++;
-          effectiveStart = new Date(prevCursor);
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else {
-          break;
+        while (true) {
+          const info = getHolInfo(prevCursor);
+          if (info.isSun) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
+            effectiveStart = new Date(prevCursor);
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else if (info.isGH) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
+            effectiveStart = new Date(prevCursor);
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else if (info.isRH && rhLeft > 0) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
+            rhLeft--;
+            rhCount++;
+            effectiveStart = new Date(prevCursor);
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else {
+            break;
+          }
         }
+        permItems.push(...prefixTemp);
       }
 
+      // Main Leave Counting Loop
       let counted = 0;
       let cur = new Date(requestedStart);
       let end = new Date(requestedStart);
@@ -869,13 +902,13 @@
         if (type === 'CL') {
           if (info.isSun) {
             isFree = true;
-            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: 'Sunday' });
+            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' });
           } else if (info.isGH) {
             isFree = true;
-            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: `GH (${info.ghName})` });
+            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` });
           } else if (info.isRH && rhLeft > 0) {
             isFree = true;
-            midItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), label: `RH (${info.rhName})` });
+            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` });
             rhLeft--;
             rhCount++;
           }
@@ -889,19 +922,20 @@
         cur.setDate(cur.getDate() + 1);
       }
 
+      // Suffix Check: continuous holidays immediately after `end`
       let nxt = new Date(cur);
       while (true) {
         const info = getHolInfo(nxt);
         if (info.isSun) {
-          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
+          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' });
           end = new Date(nxt);
           nxt.setDate(nxt.getDate() + 1);
         } else if (info.isGH) {
-          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
+          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` });
           end = new Date(nxt);
           nxt.setDate(nxt.getDate() + 1);
         } else if (info.isRH && rhLeft > 0) {
-          suffixItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
+          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` });
           rhLeft--;
           rhCount++;
           end = new Date(nxt);
@@ -911,8 +945,7 @@
         }
       }
 
-      const allPermItems = [...prefixItems, ...midItems, ...suffixItems];
-
+      // Journey Time & Reporting Date
       let jtStart = null, jtEnd = null;
       if (jt > 0) {
         jtStart = new Date(end);
@@ -926,13 +959,7 @@
 
       const totalStay = Math.round((end - effectiveStart) / 86400000) + 1 + jt;
 
-      const formattedPerms = allPermItems.map(item => `${item.dateStr} ${item.label}`);
-      const joinedPerms = formattedPerms.length > 0
-        ? (formattedPerms.length > 1
-            ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
-            : formattedPerms[0])
-        : '';
-
+      const joinedPerms = formatPermissibleSummary(permItems);
       const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
       const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
       const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(effectiveStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
@@ -1026,7 +1053,7 @@
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">Permissible Holidays</td>
-                  <td class="py-2 text-right font-bold text-emerald-700">${allPermItems.length} Din</td>
+                  <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
                 </tr>
                 <tr>
                   <td class="py-2 text-slate-600">RH Use Hue</td>
@@ -1086,7 +1113,7 @@
             days: applied,
             start: dmy(effectiveStart),
             end: dmy(end),
-            freeHolidays: allPermItems.length,
+            freeHolidays: permItems.length,
             rhUsed: rhCount,
             jt: jt,
             reporting: dmy(reporting),
