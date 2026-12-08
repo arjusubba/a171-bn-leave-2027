@@ -55,7 +55,7 @@
         </div>
       </a>
 
-      <!-- Optional Local Logo Selector (for offline/browser persistence) -->
+      <!-- Optional Local Logo Selector -->
       <div class="mt-2 no-print">
         <input type="file" id="logoPicker" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
         <button type="button" onclick="document.getElementById('logoPicker').click()"
@@ -182,7 +182,9 @@
   </div>
 
   <script>
-    // Restore saved custom logo from browser localStorage if user uploaded one
+    // Optional: Paste your Google Apps Script Web App (/exec) URL below to auto-log records
+    const GOOGLE_SHEET_WEBHOOK = "";
+
     window.addEventListener('DOMContentLoaded', () => {
       const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
       if (savedLogo) {
@@ -243,12 +245,18 @@
       }
     };
 
-    // Timezone-safe local YYYY-MM-DD formatter (fixes IST UTC offset bug)
     function iso(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+
+    function dmy(d) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const y = d.getFullYear();
+      return `${day}/${m}/${y}`;
     }
 
     function parseLocalDate(str) {
@@ -348,9 +356,8 @@
       let rhLeft = 2 - rhUsed;
       let counted = 0;
       let cur = new Date(start);
-      let freeList = [];
       let rhCount = 0;
-      let prefixFree = [];
+      let permItems = [];
 
       function getHolInfo(dateObj) {
         const yr = dateObj.getFullYear();
@@ -365,18 +372,18 @@
         };
       }
 
-      // EL Prefix Check (Sunday, GH, or available RH)
+      // EL Prefix Check
       if (type === 'EL') {
         while (true) {
           const info = getHolInfo(cur);
           if (info.isSun) {
-            prefixFree.push(`${fmt(cur)} - PREFIX Sunday FREE`);
+            permItems.push({ dateStr: dmy(cur), label: 'Sunday (Prefix)' });
             cur.setDate(cur.getDate() + 1);
           } else if (info.isGH) {
-            prefixFree.push(`${fmt(cur)} - PREFIX GH FREE (${info.ghName})`);
+            permItems.push({ dateStr: dmy(cur), label: `GH - ${info.ghName} (Prefix)` });
             cur.setDate(cur.getDate() + 1);
           } else if (info.isRH && rhLeft > 0) {
-            prefixFree.push(`${fmt(cur)} - PREFIX RH FREE (${info.rhName})`);
+            permItems.push({ dateStr: dmy(cur), label: `RH - ${info.rhName} (Prefix)` });
             rhLeft--;
             rhCount++;
             cur.setDate(cur.getDate() + 1);
@@ -392,18 +399,17 @@
       while (counted < applied) {
         const info = getHolInfo(cur);
         let isFree = false;
-        let reason = '';
 
         if (type === 'CL') {
           if (info.isSun) {
             isFree = true;
-            reason = 'Sunday FREE';
+            permItems.push({ dateStr: dmy(cur), label: 'Sunday' });
           } else if (info.isGH) {
             isFree = true;
-            reason = `GH FREE - ${info.ghName}`;
+            permItems.push({ dateStr: dmy(cur), label: `GH (${info.ghName})` });
           } else if (info.isRH && rhLeft > 0) {
             isFree = true;
-            reason = `RH FREE - ${info.rhName}`;
+            permItems.push({ dateStr: dmy(cur), label: `RH (${info.rhName})` });
             rhLeft--;
             rhCount++;
           }
@@ -411,8 +417,6 @@
 
         if (!isFree) {
           counted++;
-        } else {
-          freeList.push(`${fmt(cur)} - ${reason}`);
         }
 
         end = new Date(cur);
@@ -420,22 +424,21 @@
         if (counted >= applied) break;
       }
 
-      // EL Suffix Check (Sunday, GH, or available RH)
-      let suffixFree = [];
+      // EL Suffix Check
       if (type === 'EL') {
         let nxt = new Date(cur);
         while (true) {
           const info = getHolInfo(nxt);
           if (info.isSun) {
-            suffixFree.push(`${fmt(nxt)} - SUFFIX Sunday FREE`);
+            permItems.push({ dateStr: dmy(nxt), label: 'Sunday (Suffix)' });
             end = new Date(nxt);
             nxt.setDate(nxt.getDate() + 1);
           } else if (info.isGH) {
-            suffixFree.push(`${fmt(nxt)} - SUFFIX GH FREE (${info.ghName})`);
+            permItems.push({ dateStr: dmy(nxt), label: `GH - ${info.ghName} (Suffix)` });
             end = new Date(nxt);
             nxt.setDate(nxt.getDate() + 1);
           } else if (info.isRH && rhLeft > 0) {
-            suffixFree.push(`${fmt(nxt)} - SUFFIX RH FREE (${info.rhName})`);
+            permItems.push({ dateStr: dmy(nxt), label: `RH - ${info.rhName} (Suffix)` });
             rhLeft--;
             rhCount++;
             end = new Date(nxt);
@@ -459,7 +462,18 @@
       reporting.setDate(reporting.getDate() + jt + 1);
 
       const totalStay = Math.round((end - start) / 86400000) + 1 + jt;
-      const allFree = [...prefixFree, ...freeList, ...suffixFree];
+
+      // Format Leave Summary Sentence
+      let permissionPart = '';
+      if (permItems.length > 0) {
+        const formattedPerms = permItems.map(item => `${item.dateStr} ${item.label}`);
+        const joinedPerms = formattedPerms.length > 1
+          ? formattedPerms.slice(0, -1).join(', ') + ' & ' + formattedPerms[formattedPerms.length - 1]
+          : formattedPerms[0];
+        permissionPart = ` with permission ${joinedPerms}`;
+      }
+      const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
+      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(start)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
 
       // Build Personnel Info Rows if provided
       let personRowsHtml = '';
@@ -484,15 +498,8 @@
       // Build WhatsApp Share Summary
       lastReportText = [
         `*A/171 Bn LEAVE 2027 - REPORT*`,
-        `Unit: A/171 Bn CRPF, Luangkao`,
         ...personShareLines,
-        `Leave: ${type} (${applied} Days)`,
-        `Start: ${fmt(start)}`,
-        `End: ${fmt(end)}`,
-        `Free Holidays: ${allFree.length} Din`,
-        `JT (Wapasi): ${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}`,
-        `*REPORTING DATE: ${fmt(reporting)} (FN - 1200 Hrs tak)*`,
-        `Total Ghar Par: ${totalStay} Din`
+        `*Leave Summary:* ${leaveSummaryText}`
       ].join('\n');
 
       const resEl = document.getElementById('res');
@@ -520,8 +527,8 @@
                 <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
               </tr>
               <tr>
-                <td class="py-2 text-slate-600">Free Holidays</td>
-                <td class="py-2 text-right font-bold text-emerald-700">${allFree.length} Din</td>
+                <td class="py-2 text-slate-600">Permissible Holidays</td>
+                <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
               </tr>
               <tr>
                 <td class="py-2 text-slate-600">RH Use Hue</td>
@@ -546,9 +553,9 @@
           </table>
 
           <div class="mt-3 pt-3 border-t border-blue-200">
-            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Free Holiday Details:</p>
-            <div class="text-xs text-slate-700 bg-white rounded-xl p-2.5 border border-blue-100 space-y-1">
-              ${allFree.length ? allFree.map(item => `<div>• ${item}</div>`).join('') : '<div class="text-slate-400">Koi Free Holiday Nahi</div>'}
+            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
+            <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
+              ${leaveSummaryText}
             </div>
           </div>
 
@@ -564,6 +571,31 @@
           </div>
         </div>
       `;
+
+      // Optional Google Sheet Logging
+      if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
+        fetch(GOOGLE_SHEET_WEBHOOK, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            forceNo: forceNo,
+            rank: rank,
+            name: personName,
+            purpose: purpose,
+            type: type,
+            days: applied,
+            start: dmy(start),
+            end: dmy(end),
+            freeHolidays: permItems.length,
+            rhUsed: rhCount,
+            jt: jt,
+            reporting: dmy(reporting),
+            totalStay: totalStay,
+            summary: leaveSummaryText
+          })
+        }).catch(() => {});
+      }
     }
 
     function shareWhatsApp() {
