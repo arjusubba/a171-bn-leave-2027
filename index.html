@@ -24,6 +24,9 @@
     }
     #sigCanvas {
       touch-action: none;
+      -ms-touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     #applicationPaper,
     #applicationPaper * {
@@ -209,11 +212,11 @@
         <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           <option value="0">0 (2 RH Bache Hai)</option>
           <option value="1">1 RH (1 RH Bacha Hai)</option>
-          <option value="2">2 RH - RH nahi bacha he</option>
+          <option value="2">2 RH - Ab RH FREE nahi</option>
         </select>
       </div>
 
-      <button type="button" onclick="calc()"
+      <button type="button" id="calcBtn" onclick="calc()"
               class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 active:scale-[0.99] text-white font-extrabold text-base rounded-xl shadow-md transition-all tracking-wide">
         CALCULATE &amp; GENERATE APPLICATION
       </button>
@@ -240,37 +243,67 @@
 
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
-    let sigCanvas, sigCtx, isDrawing = false;
+    let sigCanvas = null;
+    let sigCtx = null;
+    let isDrawing = false;
     let clientIpAddress = "Fetching IP...";
     let latestAppPayload = null;
     let lastReportText = "";
     let lastApplicationPlainText = "";
     let lastPdfFileName = "A171_Bn_Leave_Application_2027.pdf";
 
+    function safeStorageGet(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function safeStorageSet(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (err) {}
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (err) {}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
-      const savedLogo = localStorage.getItem('crpf_custom_logo_2027');
-      if (savedLogo) {
-        applyLogoSrc(savedLogo);
-      }
+      try {
+        const savedLogo = safeStorageGet('crpf_custom_logo_2027');
+        if (savedLogo) {
+          applyLogoSrc(savedLogo);
+        }
+      } catch (err) {}
+
       initSignaturePad();
-      const savedSig = localStorage.getItem('crpf_drawn_sig_2027');
-      if (savedSig) {
-        drawnSignatureDataUrl = savedSig;
-        hasDrawnStroke = true;
-        const img = new Image();
-        img.onload = () => {
-          if (sigCtx && sigCanvas) {
-            sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-            sigCtx.drawImage(img, 0, 0);
-          }
-        };
-        img.src = savedSig;
-        updateSigStatus(true);
-      }
+
+      try {
+        const savedSig = safeStorageGet('crpf_drawn_sig_2027');
+        if (savedSig && sigCtx && sigCanvas) {
+          drawnSignatureDataUrl = savedSig;
+          hasDrawnStroke = true;
+          const img = new Image();
+          img.onload = () => {
+            try {
+              sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+              sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
+            } catch (e) {}
+          };
+          img.src = savedSig;
+          updateSigStatus(true);
+        }
+      } catch (err) {}
+
       fetchUserIp();
     });
 
     function fetchUserIp() {
+      if (typeof fetch !== 'function') return;
       fetch('https://api.ipify.org?format=json')
         .then(r => r.json())
         .then(d => {
@@ -305,8 +338,10 @@
 
     function initSignaturePad() {
       sigCanvas = document.getElementById('sigCanvas');
-      if (!sigCanvas) return;
+      if (!sigCanvas || !sigCanvas.getContext) return;
       sigCtx = sigCanvas.getContext('2d');
+      if (!sigCtx) return;
+
       sigCtx.strokeStyle = '#0f172a';
       sigCtx.lineWidth = 2.6;
       sigCtx.lineCap = 'round';
@@ -314,10 +349,24 @@
 
       function getCoords(e) {
         const rect = sigCanvas.getBoundingClientRect();
-        const scaleX = sigCanvas.width / rect.width;
-        const scaleY = sigCanvas.height / rect.height;
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const width = rect.width || sigCanvas.width || 420;
+        const height = rect.height || sigCanvas.height || 120;
+        const scaleX = sigCanvas.width / width;
+        const scaleY = sigCanvas.height / height;
+
+        let clientX = 0;
+        let clientY = 0;
+        if (e.touches && e.touches.length > 0) {
+          clientX = e.touches[0].clientX;
+          clientY = e.touches[0].clientY;
+        } else if (e.changedTouches && e.changedTouches.length > 0) {
+          clientX = e.changedTouches[0].clientX;
+          clientY = e.changedTouches[0].clientY;
+        } else {
+          clientX = e.clientX;
+          clientY = e.clientY;
+        }
+
         return {
           x: (clientX - rect.left) * scaleX,
           y: (clientY - rect.top) * scaleY
@@ -325,57 +374,73 @@
       }
 
       function startDraw(e) {
-        isDrawing = true;
-        hasDrawnStroke = true;
-        const pt = getCoords(e);
-        sigCtx.beginPath();
-        sigCtx.moveTo(pt.x, pt.y);
+        try {
+          if (e.cancelable) e.preventDefault();
+          isDrawing = true;
+          hasDrawnStroke = true;
+          const pt = getCoords(e);
+          sigCtx.beginPath();
+          sigCtx.moveTo(pt.x, pt.y);
+          sigCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+          sigCtx.stroke();
+        } catch (err) {}
       }
 
       function moveDraw(e) {
         if (!isDrawing) return;
-        e.preventDefault();
-        const pt = getCoords(e);
-        sigCtx.lineTo(pt.x, pt.y);
-        sigCtx.stroke();
+        try {
+          if (e.cancelable) e.preventDefault();
+          const pt = getCoords(e);
+          sigCtx.lineTo(pt.x, pt.y);
+          sigCtx.stroke();
+        } catch (err) {}
       }
 
-      function endDraw() {
+      function endDraw(e) {
         if (!isDrawing) return;
-        isDrawing = false;
-        sigCtx.closePath();
-        if (hasDrawnStroke) {
-          drawnSignatureDataUrl = sigCanvas.toDataURL('image/png');
-          updateSigStatus(true);
-          try {
-            localStorage.setItem('crpf_drawn_sig_2027', drawnSignatureDataUrl);
-          } catch (err) {}
-          if (latestAppPayload) {
-            latestAppPayload.signatureDataUrl = drawnSignatureDataUrl;
-            renderGeneratedApplicationSection();
+        try {
+          if (e && e.cancelable) e.preventDefault();
+          isDrawing = false;
+          sigCtx.closePath();
+          if (hasDrawnStroke) {
+            drawnSignatureDataUrl = sigCanvas.toDataURL('image/png');
+            updateSigStatus(true);
+            safeStorageSet('crpf_drawn_sig_2027', drawnSignatureDataUrl);
+            if (latestAppPayload) {
+              latestAppPayload.signatureDataUrl = drawnSignatureDataUrl;
+              renderGeneratedApplicationSection();
+            }
           }
-        }
+        } catch (err) {}
       }
 
-      sigCanvas.addEventListener('mousedown', startDraw);
-      sigCanvas.addEventListener('mousemove', moveDraw);
-      window.addEventListener('mouseup', endDraw);
+      if (window.PointerEvent) {
+        sigCanvas.addEventListener('pointerdown', startDraw, { passive: false });
+        sigCanvas.addEventListener('pointermove', moveDraw, { passive: false });
+        window.addEventListener('pointerup', endDraw, { passive: false });
+        window.addEventListener('pointercancel', endDraw, { passive: false });
+      } else {
+        sigCanvas.addEventListener('mousedown', startDraw);
+        sigCanvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
 
-      sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
-      sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
-      window.addEventListener('touchend', endDraw);
+        sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+        sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+        window.addEventListener('touchend', endDraw, { passive: false });
+      }
     }
 
     function clearDrawnSignature() {
+      if (!sigCanvas || !sigCtx) {
+        initSignaturePad();
+      }
       if (sigCtx && sigCanvas) {
         sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
       }
       hasDrawnStroke = false;
       drawnSignatureDataUrl = "";
       updateSigStatus(false);
-      try {
-        localStorage.removeItem('crpf_drawn_sig_2027');
-      } catch (err) {}
+      safeStorageRemove('crpf_drawn_sig_2027');
       if (latestAppPayload) {
         latestAppPayload.signatureDataUrl = "";
         renderGeneratedApplicationSection();
@@ -394,15 +459,13 @@
     }
 
     function handleLogoUpload(event) {
-      const file = event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
         const dataUrl = e.target.result;
         applyLogoSrc(dataUrl);
-        try {
-          localStorage.setItem('crpf_custom_logo_2027', dataUrl);
-        } catch (err) {}
+        safeStorageSet('crpf_custom_logo_2027', dataUrl);
       };
       reader.readAsDataURL(file);
     }
@@ -540,7 +603,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -549,15 +612,20 @@
 
     function showError(msg) {
       const box = document.getElementById('errorBox');
-      box.textContent = msg;
-      box.classList.remove('hidden');
-      document.getElementById('res').classList.add('hidden');
+      if (box) {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+      const resEl = document.getElementById('res');
+      if (resEl) resEl.classList.add('hidden');
     }
 
     function clearError() {
       const box = document.getElementById('errorBox');
-      box.classList.add('hidden');
-      box.textContent = '';
+      if (box) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      }
     }
 
     function copyAppLink(e) {
@@ -568,8 +636,10 @@
         navigator.clipboard.writeText(textToCopy).catch(() => {});
       }
       const toast = document.getElementById('copyToast');
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 3000);
+      if (toast) {
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3000);
+      }
     }
 
     function shareAppLink() {
@@ -587,8 +657,9 @@
     }
 
     function onLanguageChange() {
-      if (latestAppPayload) {
-        latestAppPayload.lang = document.getElementById('appLang').value;
+      const langEl = document.getElementById('appLang');
+      if (latestAppPayload && langEl) {
+        latestAppPayload.lang = langEl.value;
         renderGeneratedApplicationSection();
       }
     }
@@ -809,7 +880,7 @@
         `Subject: Application for grant of ${daysEngText}`,
         "",
         "R/Sir,",
-        `With due respect, I `${forceNoText}`,`${rankText}`,`${nameText}`, beg to state that I am presently serving in A/171 Bn, CRPF and wish to avail ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
+        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
         "",
         `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
         "",
@@ -885,313 +956,320 @@
     function calc() {
       clearError();
 
-      const forceNo = document.getElementById('forceNo').value.trim();
-      const rank = document.getElementById('rank').value;
-      const personName = document.getElementById('personName').value.trim();
-      const purpose = document.getElementById('purpose').value.trim();
-      const appLang = document.getElementById('appLang').value;
+      try {
+        const forceNo = (document.getElementById('forceNo')?.value || '').trim();
+        const rank = document.getElementById('rank')?.value || '';
+        const personName = (document.getElementById('personName')?.value || '').trim();
+        const purpose = (document.getElementById('purpose')?.value || '').trim();
+        const appLang = document.getElementById('appLang')?.value || 'en';
 
-      const type = document.getElementById('type').value;
-      const startStr = document.getElementById('start').value;
-      const applied = parseInt(document.getElementById('days').value, 10);
-      const jt = parseInt(document.getElementById('jt').value, 10);
-      const rhUsed = parseInt(document.getElementById('rhUsed').value, 10);
+        const type = document.getElementById('type')?.value || 'CL';
+        const startStr = document.getElementById('start')?.value || '';
+        const applied = parseInt(document.getElementById('days')?.value, 10);
+        const jt = parseInt(document.getElementById('jt')?.value, 10) || 0;
+        const rhUsed = parseInt(document.getElementById('rhUsed')?.value, 10) || 0;
 
-      if (forceNo && !/^\d{9}$/.test(forceNo)) {
-        showError('Force No poora 9 digits ka hona chahiye (e.g. 041712298)!');
-        return;
-      }
-
-      const requestedStart = parseLocalDate(startStr);
-      if (!requestedStart || isNaN(requestedStart.getTime())) {
-        showError('Kripya sahi Leave Start Date chunein!');
-        return;
-      }
-      if (isNaN(applied) || applied < 1) {
-        showError('Total Days kam se kam 1 din hona chahiye!');
-        return;
-      }
-      if (type === 'CL' && applied > 15) {
-        showError('CL 15 din se zyada nahi ho sakti!');
-        return;
-      }
-      if (type === 'EL' && applied > 60) {
-        showError('EL 60 din se zyada nahi ho sakti!');
-        return;
-      }
-
-      let rhLeft = 2 - rhUsed;
-      let rhCount = 0;
-      let permItems = [];
-
-      function getHolInfo(dateObj) {
-        const yr = dateObj.getFullYear();
-        const cal = HOLIDAY_DATA[yr] || HOLIDAY_DATA[2027];
-        const dStr = iso(dateObj);
-        return {
-          isSun: dateObj.getDay() === 0,
-          isGH: cal.GH.includes(dStr),
-          ghName: cal.GHNames[dStr] || '',
-          isRH: cal.RH.includes(dStr),
-          rhName: cal.RHNames[dStr] || ''
-        };
-      }
-
-      let prevCursor = new Date(requestedStart);
-      prevCursor.setDate(prevCursor.getDate() - 1);
-      let prefixTemp = [];
-
-      while (true) {
-        const info = getHolInfo(prevCursor);
-        if (info.isSun) {
-          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else if (info.isGH) {
-          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else if (info.isRH && rhLeft > 0) {
-          prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
-          rhLeft--;
-          rhCount++;
-          prevCursor.setDate(prevCursor.getDate() - 1);
-        } else {
-          break;
+        if (forceNo && !/^\d{9}$/.test(forceNo)) {
+          showError('Force No poora 9 digits ka hona chahiye (e.g. 041712298)!');
+          return;
         }
-      }
-      const prefixDaysCount = prefixTemp.length;
-      permItems.push(...prefixTemp);
 
-      let counted = 0;
-      let cur = new Date(requestedStart);
-      let end = new Date(requestedStart);
+        const requestedStart = parseLocalDate(startStr);
+        if (!requestedStart || isNaN(requestedStart.getTime())) {
+          showError('Kripya sahi Leave Start Date chunein!');
+          return;
+        }
+        if (isNaN(applied) || applied < 1) {
+          showError('Total Days kam se kam 1 din hona chahiye!');
+          return;
+        }
+        if (type === 'CL' && applied > 15) {
+          showError('CL 15 din se zyada nahi ho sakti!');
+          return;
+        }
+        if (type === 'EL' && applied > 60) {
+          showError('EL 60 din se zyada nahi ho sakti!');
+          return;
+        }
 
-      while (counted < applied) {
-        const info = getHolInfo(cur);
-        let isFree = false;
+        let rhLeft = Math.max(0, 2 - rhUsed);
+        let rhCount = 0;
+        let permItems = [];
 
-        if (type === 'CL') {
+        function getHolInfo(dateObj) {
+          const yr = dateObj.getFullYear();
+          const cal = HOLIDAY_DATA[yr] || HOLIDAY_DATA[2027];
+          const dStr = iso(dateObj);
+          return {
+            isSun: dateObj.getDay() === 0,
+            isGH: cal.GH.includes(dStr),
+            ghName: cal.GHNames[dStr] || '',
+            isRH: cal.RH.includes(dStr),
+            rhName: cal.RHNames[dStr] || ''
+          };
+        }
+
+        let prevCursor = new Date(requestedStart);
+        prevCursor.setDate(prevCursor.getDate() - 1);
+        let prefixTemp = [];
+
+        while (true) {
+          const info = getHolInfo(prevCursor);
           if (info.isSun) {
-            isFree = true;
-            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' });
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
+            prevCursor.setDate(prevCursor.getDate() - 1);
           } else if (info.isGH) {
-            isFree = true;
-            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` });
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
+            prevCursor.setDate(prevCursor.getDate() - 1);
           } else if (info.isRH && rhLeft > 0) {
-            isFree = true;
-            permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` });
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
             rhLeft--;
             rhCount++;
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        const prefixDaysCount = prefixTemp.length;
+        permItems.push(...prefixTemp);
+
+        let counted = 0;
+        let cur = new Date(requestedStart);
+        let end = new Date(requestedStart);
+
+        while (counted < applied) {
+          const info = getHolInfo(cur);
+          let isFree = false;
+
+          if (type === 'CL') {
+            if (info.isSun) {
+              isFree = true;
+              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' });
+            } else if (info.isGH) {
+              isFree = true;
+              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` });
+            } else if (info.isRH && rhLeft > 0) {
+              isFree = true;
+              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` });
+              rhLeft--;
+              rhCount++;
+            }
+          }
+
+          if (!isFree) {
+            counted++;
+          }
+
+          end = new Date(cur);
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        let nxt = new Date(cur);
+        while (true) {
+          const info = getHolInfo(nxt);
+          if (info.isSun) {
+            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' });
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else if (info.isGH) {
+            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` });
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else if (info.isRH && rhLeft > 0) {
+            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` });
+            rhLeft--;
+            rhCount++;
+            end = new Date(nxt);
+            nxt.setDate(nxt.getDate() + 1);
+          } else {
+            break;
           }
         }
 
-        if (!isFree) {
-          counted++;
+        let jtStart = null, jtEnd = null;
+        if (jt > 0) {
+          jtStart = new Date(end);
+          jtStart.setDate(jtStart.getDate() + 1);
+          jtEnd = new Date(end);
+          jtEnd.setDate(jtEnd.getDate() + jt);
         }
 
-        end = new Date(cur);
-        cur.setDate(cur.getDate() + 1);
-      }
+        const reporting = new Date(end);
+        reporting.setDate(reporting.getDate() + jt + 1);
 
-      let nxt = new Date(cur);
-      while (true) {
-        const info = getHolInfo(nxt);
-        if (info.isSun) {
-          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' });
-          end = new Date(nxt);
-          nxt.setDate(nxt.getDate() + 1);
-        } else if (info.isGH) {
-          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` });
-          end = new Date(nxt);
-          nxt.setDate(nxt.getDate() + 1);
-        } else if (info.isRH && rhLeft > 0) {
-          permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` });
-          rhLeft--;
-          rhCount++;
-          end = new Date(nxt);
-          nxt.setDate(nxt.getDate() + 1);
-        } else {
-          break;
+        const totalStay = Math.round((end - requestedStart) / 86400000) + 1 + prefixDaysCount + jt;
+
+        const joinedPerms = formatPermissibleSummary(permItems);
+        const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
+        const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
+        const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(requestedStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+
+        let personRowsHtml = '';
+        let personShareLines = [];
+        if (forceNo) {
+          personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`;
+          personShareLines.push(`Force No: ${forceNo}`);
         }
-      }
+        if (rank) {
+          personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`;
+          personShareLines.push(`Rank: ${rank}`);
+        }
+        if (personName) {
+          personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`;
+          personShareLines.push(`Name: ${personName}`);
+        }
+        if (purpose) {
+          personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`;
+          personShareLines.push(`Purpose: ${purpose}`);
+        }
 
-      let jtStart = null, jtEnd = null;
-      if (jt > 0) {
-        jtStart = new Date(end);
-        jtStart.setDate(jtStart.getDate() + 1);
-        jtEnd = new Date(end);
-        jtEnd.setDate(jtEnd.getDate() + jt);
-      }
+        const nowObj = new Date();
+        const todayStr = dmy(nowObj);
+        const generatedAtStr = nowObj.toLocaleString('en-IN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        const shortPlatform = (navigator && (navigator.platform || (navigator.userAgent || '').slice(0, 40))) || 'Web';
+        const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
+        const sigAuthStatus = drawnSignatureDataUrl ? "Digitally Drawn & Attached" : "Unsigned Draft";
+        const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
 
-      const reporting = new Date(end);
-      reporting.setDate(reporting.getDate() + jt + 1);
+        latestAppPayload = {
+          lang: appLang,
+          forceNo,
+          rank,
+          personName,
+          purpose,
+          type,
+          applied,
+          wefDateStr: dmy(requestedStart),
+          joinedPerms,
+          todayStr,
+          generatedAtStr,
+          shortPlatform,
+          docRefId,
+          sigAuthStatus,
+          ipAddress: clientIpAddress,
+          signatureDataUrl: drawnSignatureDataUrl,
+          safeNameSlug
+        };
 
-      const totalStay = Math.round((end - requestedStart) / 86400000) + 1 + prefixDaysCount + jt;
+        lastReportText = [
+          `*A/171 Bn LEAVE 2027 - REPORT*`,
+          ...personShareLines,
+          `*Leave Summary:* ${leaveSummaryText}`,
+          `IP: ${clientIpAddress} | Ref: ${docRefId}`
+        ].join('\n');
 
-      const joinedPerms = formatPermissibleSummary(permItems);
-      const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
-      const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
-      const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(requestedStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+        const resEl = document.getElementById('res');
+        if (!resEl) return;
 
-      let personRowsHtml = '';
-      let personShareLines = [];
-      if (forceNo) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`;
-        personShareLines.push(`Force No: ${forceNo}`);
-      }
-      if (rank) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`;
-        personShareLines.push(`Rank: ${rank}`);
-      }
-      if (personName) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`;
-        personShareLines.push(`Name: ${personName}`);
-      }
-      if (purpose) {
-        personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`;
-        personShareLines.push(`Purpose: ${purpose}`);
-      }
+        resEl.classList.remove('hidden');
+        resEl.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
+                <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
+                <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
+              </div>
 
-      const nowObj = new Date();
-      const todayStr = dmy(nowObj);
-      const generatedAtStr = nowObj.toLocaleString('en-IN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      });
-      const shortPlatform = navigator.platform || navigator.userAgent.slice(0, 40);
-      const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
-      const sigAuthStatus = drawnSignatureDataUrl ? "Digitally Drawn & Attached" : "Unsigned Draft";
-      const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
+              <table class="w-full text-sm">
+                <tbody class="divide-y divide-blue-100">
+                  ${personRowsHtml}
+                  <tr>
+                    <td class="py-2 text-slate-600">Leave Type</td>
+                    <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">Leave Start (w.e.f.)</td>
+                    <td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">Leave End</td>
+                    <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">Permissible Holidays</td>
+                    <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">RH Use Hue</td>
+                    <td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">JT - Wapasi</td>
+                    <td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td>
+                  </tr>
+                  <tr class="bg-red-50/80">
+                    <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
+                    <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">
+                      ${fmt(reporting)}
+                      <span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 text-slate-600">Total Ghar Par</td>
+                    <td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td>
+                  </tr>
+                </tbody>
+              </table>
 
-      latestAppPayload = {
-        lang: appLang,
-        forceNo,
-        rank,
-        personName,
-        purpose,
-        type,
-        applied,
-        wefDateStr: dmy(requestedStart),
-        joinedPerms,
-        todayStr,
-        generatedAtStr,
-        shortPlatform,
-        docRefId,
-        sigAuthStatus,
-        ipAddress: clientIpAddress,
-        signatureDataUrl: drawnSignatureDataUrl,
-        safeNameSlug
-      };
+              <div class="mt-3 pt-3 border-t border-blue-200">
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
+                <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
+                  ${escapeHtml(leaveSummaryText)}
+                </div>
+              </div>
 
-      lastReportText = [
-        `*A/171 Bn LEAVE 2027 - REPORT*`,
-        ...personShareLines,
-        `*Leave Summary:* ${leaveSummaryText}`,
-        `IP: ${clientIpAddress} | Ref: ${docRefId}`
-      ].join('\n');
-
-      const resEl = document.getElementById('res');
-      resEl.classList.remove('hidden');
-      resEl.innerHTML = `
-        <div class="space-y-5">
-          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5">
-            <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
-              <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
-              <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
-            </div>
-
-            <table class="w-full text-sm">
-              <tbody class="divide-y divide-blue-100">
-                ${personRowsHtml}
-                <tr>
-                  <td class="py-2 text-slate-600">Leave Type</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">Leave Start (w.e.f.)</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">Leave End</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">Permissible Holidays</td>
-                  <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">RH Use Hue</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">JT - Wapasi</td>
-                  <td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td>
-                </tr>
-                <tr class="bg-red-50/80">
-                  <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
-                  <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">
-                    ${fmt(reporting)}
-                    <span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="py-2 text-slate-600">Total Ghar Par</td>
-                  <td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div class="mt-3 pt-3 border-t border-blue-200">
-              <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
-              <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
-                ${leaveSummaryText}
+              <div class="mt-4">
+                <button type="button" onclick="shareWhatsApp()"
+                        class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                  WhatsApp Share Summary
+                </button>
               </div>
             </div>
 
-            <div class="mt-4">
-              <button type="button" onclick="shareWhatsApp()"
-                      class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                WhatsApp Share Summary
-              </button>
-            </div>
+            <div id="generatedAppWrapper" class="bg-white rounded-2xl p-5 sm:p-7"></div>
           </div>
+        `;
 
-          <div id="generatedAppWrapper" class="bg-white rounded-2xl p-5 sm:p-7"></div>
-        </div>
-      `;
+        renderGeneratedApplicationSection();
+        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-      renderGeneratedApplicationSection();
-
-      if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
-        fetch(GOOGLE_SHEET_WEBHOOK, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            forceNo: forceNo,
-            rank: rank,
-            name: personName,
-            purpose: purpose,
-            language: appLang,
-            type: type,
-            days: applied,
-            start: dmy(requestedStart),
-            end: dmy(end),
-            freeHolidays: permItems.length,
-            rhUsed: rhCount,
-            jt: jt,
-            reporting: dmy(reporting),
-            totalStay: totalStay,
-            summary: leaveSummaryText,
-            ipAddress: clientIpAddress,
-            refId: docRefId,
-            generatedAt: generatedAtStr
-          })
-        }).catch(() => {});
+        if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
+          fetch(GOOGLE_SHEET_WEBHOOK, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              forceNo: forceNo,
+              rank: rank,
+              name: personName,
+              purpose: purpose,
+              language: appLang,
+              type: type,
+              days: applied,
+              start: dmy(requestedStart),
+              end: dmy(end),
+              freeHolidays: permItems.length,
+              rhUsed: rhCount,
+              jt: jt,
+              reporting: dmy(reporting),
+              totalStay: totalStay,
+              summary: leaveSummaryText,
+              ipAddress: clientIpAddress,
+              refId: docRefId,
+              generatedAt: generatedAtStr
+            })
+          }).catch(() => {});
+        }
+      } catch (err) {
+        showError('Calculation / Application generate karne mein error aaya: ' + (err && err.message ? err.message : String(err)));
       }
     }
 
