@@ -212,7 +212,7 @@
         <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           <option value="0">0 (2 RH Bache Hai)</option>
           <option value="1">1 RH (1 RH Bacha Hai)</option>
-          <option value="2">2 RH - RH nahi hai</option>
+          <option value="2">2 RH - Ab RH FREE nahi</option>
         </select>
       </div>
 
@@ -714,9 +714,9 @@
       const daysEngText = `${payload.applied} ${payload.applied === 1 ? 'day' : 'days'} ${payload.type}`;
 
       const purposeText = payload.purpose || (isHindi ? 'घरेलू समस्या' : 'Domestic problem');
-      const nameText = payload.personName || '____________';
-      const rankText = payload.rank || '________';
-      const forceNoText = payload.forceNo || '________';
+      const nameText = payload.personName || '.............';
+      const rankText = payload.rank || '.............';
+      const forceNoText = payload.forceNo || '......';
       const permText = payload.joinedPerms || '';
 
       if (isHindi) {
@@ -801,6 +801,9 @@
       }
 
       const permEng = permText ? ` with permission of ${permText}` : '';
+      const engPara1Plain = `With most humble and respectfully , I force no${forceNoText} Rank${rankText}Name ${nameText}of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent ${purposeText} I wish to avail ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng}.`;
+      const engPara2Plain = `Keeping in view of above, kindly consider my request and grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`;
+
       const plainText = [
         `To,`,
         `The Officer Commanding,`,
@@ -812,9 +815,9 @@
         `Subject: Application for grant of ${daysEngText}`,
         ``,
         `R/Sir,`,
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
+        engPara1Plain,
         ``,
-        `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        engPara2Plain,
         ``,
         `Yours faithfully,`,
         ``,
@@ -845,8 +848,8 @@
         <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysEngText)}</p>
         <div class="pt-2 space-y-2.5">
           <p>R/Sir,</p>
-          <p>With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''} due to <strong>${escapeHtml(purposeText)}</strong>.</p>
-          <p>Keeping in view of above, kindly grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
+          <p>With most humble and respectfully , I force no<strong>${escapeHtml(forceNoText)}</strong> Rank<strong>${escapeHtml(rankText)}</strong>Name <strong>${escapeHtml(nameText)}</strong>of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent <strong>${escapeHtml(purposeText)}</strong> I wish to avail <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''}.</p>
+          <p>Keeping in view of above, kindly consider my request and grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
         </div>
         <div class="pt-5">
           <p>Yours faithfully,</p>
@@ -880,9 +883,9 @@
         `Subject: Application for grant of ${daysEngText}`,
         "",
         "R/Sir,",
-        `With due respect, I beg to state that I am serving in A/171 Bn, CRPF and require ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng} due to ${purposeText}.`,
+        engPara1Plain,
         "",
-        `Keeping in view of above, kindly grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`,
+        engPara2Plain,
         "",
         "Yours faithfully,",
         "",
