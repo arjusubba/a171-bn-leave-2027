@@ -70,17 +70,17 @@
     <!-- Main Header -->
     <div class="p-5 sm:p-6 text-center border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
       <a href="#top" onclick="copyAppLink(event)" class="inline-block group focus:outline-none">
-        <div class="relative mx-auto w-28 h-28 rounded-2xl bg-white p-1.5 shadow-md border border-slate-200 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
+        <div class="relative mx-auto w-24 h-24 rounded-2xl bg-white p-1.5 shadow-md border border-slate-200 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
           <img id="mainLogoImg" src="1796718361335.png" alt="CRPF Logo" class="w-full h-full object-contain">
         </div>
-        <div class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-900 text-xs font-extrabold tracking-wide shadow-xs">
+        <div class="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-900 text-xs font-extrabold tracking-wide shadow-xs">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span>A/171 Bn LEAVE 2027</span>
         </div>
       </a>
 
       <!-- Optional Local Logo Selector -->
-      <div class="mt-2">
+      <div class="mt-1.5">
         <input type="file" id="logoPicker" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
         <button type="button" onclick="document.getElementById('logoPicker').click()"
                 class="text-[11px] font-semibold text-slate-500 hover:text-blue-700 underline underline-offset-2">
@@ -93,137 +93,254 @@
       <p id="copyToast" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg py-1 px-3 mt-2 inline-block">
         Weblink &amp; Tag "A/171 Bn LEAVE 2027" copied!
       </p>
+
+      <!-- Mode Switcher: Applicant | Authority Desk | Admin Mapping -->
+      <div class="mt-4 grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-extrabold">
+        <button type="button" id="tabBtnApplicant" onclick="switchPortalTab('applicant')"
+                class="py-2 px-2 rounded-lg bg-blue-900 text-white shadow-xs transition">
+          Jawan / Apply
+        </button>
+        <button type="button" id="tabBtnDesk" onclick="switchPortalTab('desk')"
+                class="py-2 px-2 rounded-lg text-slate-700 hover:bg-white transition">
+          Authority Desk
+        </button>
+        <button type="button" id="tabBtnAdmin" onclick="switchPortalTab('admin')"
+                class="py-2 px-2 rounded-lg text-slate-700 hover:bg-white transition">
+          Admin Mapping
+        </button>
+      </div>
     </div>
 
-    <!-- Calculator Form -->
-    <div class="p-5 sm:p-6 space-y-4">
-      
-      <!-- Error Alert Banner -->
-      <div id="errorBox" class="hidden bg-red-50 border-l-4 border-red-600 text-red-800 p-3 rounded-lg text-sm font-semibold"></div>
+    <!-- ==================== TAB 1: JAWAN / APPLICANT ==================== -->
+    <div id="portalApplicantView">
+      <div class="p-5 sm:p-6 space-y-4">
+        
+        <!-- Error Alert Banner -->
+        <div id="errorBox" class="hidden bg-red-50 border-l-4 border-red-600 text-red-800 p-3 rounded-lg text-sm font-semibold"></div>
 
-      <!-- Personnel Details Section -->
-      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Personnel Details Section -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="forceNo" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Force No (9 Digits)</label>
+              <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 041712298"
+                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                     class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+            </div>
+
+            <div>
+              <label for="rank" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Rank</label>
+              <select id="rank" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+                <option value="">-- Select Rank --</option>
+                <option value="INSP/GD">INSP/GD</option>
+                <option value="SI/GD">SI/GD</option>
+                <option value="ASI/GD">ASI/GD</option>
+                <option value="HC/GD">HC/GD</option>
+                <option value="CT/GD">CT/GD</option>
+                <option value="CT/COOK">CT/COOK</option>
+                <option value="CT/WC">CT/WC</option>
+                <option value="CT/WM">CT/WM</option>
+                <option value="CT/BB">CT/BB</option>
+                <option value="CT/SK">CT/SK</option>
+              </select>
+            </div>
+          </div>
+
           <div>
-            <label for="forceNo" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Force No (9 Digits)</label>
-            <input type="text" id="forceNo" inputmode="numeric" maxlength="9" placeholder="e.g. 041712298"
-                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+            <label for="personName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Name</label>
+            <input type="text" id="personName" placeholder="Enter Full Name"
                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
           </div>
 
           <div>
-            <label for="rank" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Rank</label>
-            <select id="rank" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-              <option value="">-- Select Rank --</option>
-              <option value="INSP/GD">INSP/GD</option>
-              <option value="SI/GD">SI/GD</option>
-              <option value="ASI/GD">ASI/GD</option>
-              <option value="HC/GD">HC/GD</option>
-              <option value="CT/GD">CT/GD</option>
-              <option value="CT/COOK">CT/COOK</option>
-              <option value="CT/WC">CT/WC</option>
-              <option value="CT/WM">CT/WM</option>
-              <option value="CT/BB">CT/BB</option>
-              <option value="CT/SK">CT/SK</option>
+            <label for="purpose" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Purpose of Leave</label>
+            <input type="text" id="purpose" placeholder="e.g. घरेलू समस्या / Domestic problem"
+                   class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+          </div>
+
+          <!-- Application Language Selector -->
+          <div>
+            <label for="appLang" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Application &amp; PDF Language</label>
+            <select id="appLang" onchange="onLanguageChange()"
+                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+              <option value="en">English Version</option>
+              <option value="hi">हिन्दी (मंगल) Version</option>
+            </select>
+          </div>
+
+          <!-- Draw Signature Only -->
+          <div class="pt-1 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Draw Applicant Signature</label>
+              <button type="button" onclick="clearDrawnSignature()"
+                      class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold rounded-lg transition">
+                Clear Pad
+              </button>
+            </div>
+
+            <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+              <canvas id="sigCanvas" width="420" height="120" class="w-full h-28 block cursor-crosshair bg-white"></canvas>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Upar box mein apna signature draw karein</span>
+              <span id="sigStatusBadge" class="font-semibold text-slate-500">Not signed yet</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Leave Parameters Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Type</label>
+            <select id="type" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+              <option value="CL">CL - Max 15 Days</option>
+              <option value="EL">EL - Max 60 Days</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="start" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Start Date (2027)</label>
+            <input type="date" id="start" value="2027-03-08" min="2027-01-01" max="2027-12-31"
+                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="days" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Total Days Applied</label>
+            <input type="number" id="days" value="15" min="1" max="60"
+                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+          </div>
+
+          <div>
+            <label for="jt" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">JT Days - Wapasi (Manual)</label>
+            <select id="jt" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+              <option value="0">0 - No JT</option>
+              <option value="1">1 Din</option>
+              <option value="2">2 Din</option>
+              <option value="3">3 Din</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label for="personName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Name</label>
-          <input type="text" id="personName" placeholder="Enter Full Name"
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-        </div>
-
-        <div>
-          <label for="purpose" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Purpose of Leave</label>
-          <input type="text" id="purpose" placeholder="e.g. घरेलू समस्या / Domestic problem"
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-        </div>
-
-        <!-- Application Language Selector -->
-        <div>
-          <label for="appLang" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Application &amp; PDF Language</label>
-          <select id="appLang" onchange="onLanguageChange()"
-                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-            <option value="en">English Version</option>
-            <option value="hi">हिन्दी (मंगल) Version</option>
+          <label for="rhUsed" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pehle Se Kitne RH Use Ho Chuke Hai? (2027)</label>
+          <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
+            <option value="0">0 (2 RH Bache Hai)</option>
+            <option value="1">1 RH (1 RH Bacha Hai)</option>
+            <option value="2">2 - Ab RH bacha nahi hai</option>
           </select>
         </div>
 
-        <!-- Draw Signature Only -->
-        <div class="pt-1 space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Draw Applicant Signature</label>
-            <button type="button" onclick="clearDrawnSignature()"
-                    class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold rounded-lg transition">
-              Clear Pad
+        <button type="button" id="calcBtn" onclick="calc()"
+                class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 active:scale-[0.99] text-white font-extrabold text-base rounded-xl shadow-md transition-all tracking-wide">
+          CALCULATE &amp; GENERATE APPLICATION
+        </button>
+
+        <!-- Track Submitted Application Box -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+          <p class="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider">Track Proper Channel Status (By Force No)</p>
+          <div class="flex gap-2">
+            <input type="text" id="trackForceNoInput" inputmode="numeric" maxlength="9" placeholder="Enter Force No to check status"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                   class="flex-1 px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs font-semibold text-slate-900 outline-none">
+            <button type="button" onclick="trackApplicationStatus()"
+                    class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition">
+              Check Status
             </button>
           </div>
-
-          <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
-            <canvas id="sigCanvas" width="420" height="120" class="w-full h-28 block cursor-crosshair bg-white"></canvas>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] text-slate-500">
-            <span>Upar box mein apna signature draw karein</span>
-            <span id="sigStatusBadge" class="font-semibold text-slate-500">Not signed yet</span>
-          </div>
+          <div id="trackStatusResult" class="hidden text-xs text-slate-800 bg-white rounded-lg p-2.5 border border-amber-200 space-y-1.5"></div>
         </div>
       </div>
 
-      <!-- Leave Parameters Section -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label for="type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Type</label>
-          <select id="type" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-            <option value="CL">CL - Max 15 Days</option>
-            <option value="EL">EL - Max 60 Days</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="start" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Leave Start Date (2027)</label>
-          <input type="date" id="start" value="2027-03-08" min="2027-01-01" max="2027-12-31"
-                 class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label for="days" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Total Days Applied</label>
-          <input type="number" id="days" value="15" min="1" max="60"
-                 class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-        </div>
-
-        <div>
-          <label for="jt" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">JT Days - Wapasi (Manual)</label>
-          <select id="jt" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-            <option value="0">0 - No JT</option>
-            <option value="1">1 Din</option>
-            <option value="2">2 Din</option>
-            <option value="3">3 Din</option>
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label for="rhUsed" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pehle Se Kitne RH Use Ho Chuke Hai? (2027)</label>
-        <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-          <option value="0">0 (2 RH Bache Hai)</option>
-          <option value="1">1 RH (1 RH Bacha Hai)</option>
-          <option value="2">2 - Ab RH bacha nahi hai</option>
-        </select>
-      </div>
-
-      <button type="button" id="calcBtn" onclick="calc()"
-              class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 active:scale-[0.99] text-white font-extrabold text-base rounded-xl shadow-md transition-all tracking-wide">
-        CALCULATE &amp; GENERATE APPLICATION
-      </button>
+      <!-- Result Section -->
+      <div id="res" class="hidden px-5 pb-6 sm:px-6"></div>
     </div>
 
-    <!-- Result Section -->
-    <div id="res" class="hidden px-5 pb-6 sm:px-6"></div>
+    <!-- ==================== TAB 2: AUTHORITY DESK ==================== -->
+    <div id="portalDeskView" class="hidden p-5 sm:p-6 space-y-4">
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-blue-950 uppercase tracking-wide">Proper Channel Desk Login</h2>
+          <span id="deskSessionBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Logged Out</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="deskRoleSelect" class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Designation / Stage</label>
+            <select id="deskRoleSelect" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900">
+              <option value="OFFICE_CLERK">1. Office Clerk</option>
+              <option value="SECTION_CMDR">2. Section Commander</option>
+              <option value="PLATOON_CMDR">3. Platoon Commander</option>
+              <option value="ASI_ADJUTANT">4. ASI / Adjutant</option>
+              <option value="OC">5. Officer Commanding (Final)</option>
+            </select>
+          </div>
+          <div>
+            <label for="deskForceNoInput" class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Mapped Force No</label>
+            <input type="text" id="deskForceNoInput" inputmode="numeric" maxlength="9" placeholder="Force No"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+          </div>
+        </div>
+
+        <div>
+          <label for="deskPinInput" class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Access PIN</label>
+          <input type="password" id="deskPinInput" placeholder="Enter Authority PIN"
+                 class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="loginAuthorityDesk()"
+                  class="flex-1 py-2.5 px-3 bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold rounded-lg transition">
+            Login &amp; Load Queue
+          </button>
+          <button type="button" onclick="logoutAuthorityDesk()"
+                  class="py-2.5 px-3 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg transition">
+            Logout
+          </button>
+        </div>
+        <p id="deskAuthMessage" class="text-xs font-semibold text-slate-600"></p>
+      </div>
+
+      <div id="deskQueueContainer" class="space-y-3">
+        <p class="text-xs text-slate-500 text-center py-4">Apne designation ke Force No aur PIN se login karke pending applications dekhein.</p>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: ADMIN MAPPING ==================== -->
+    <div id="portalAdminView" class="hidden p-5 sm:p-6 space-y-4">
+      <div id="adminLockBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Admin Access Required</h2>
+        <p class="text-xs text-slate-600">Office Clerk, Section Commander, Platoon Commander, aur ASI/Adjutant ki mapping karne ke liye Admin PIN daalein.</p>
+        <div class="flex gap-2">
+          <input type="password" id="adminPinInput" placeholder="Enter Admin PIN"
+                 class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+          <button type="button" onclick="unlockAdminMapping()"
+                  class="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg transition">
+            Unlock
+          </button>
+        </div>
+        <p id="adminAuthError" class="hidden text-xs font-bold text-red-600"></p>
+      </div>
+
+      <div id="adminMappingEditor" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wide">Chain Mapping (Clerk -&gt; OC)</h2>
+          <button type="button" onclick="loadApproversFromSheet()"
+                  class="text-[11px] font-bold text-blue-700 underline">Sync Sheet</button>
+        </div>
+
+        <div id="mappingRowsContainer" class="space-y-3"></div>
+
+        <button type="button" id="saveMappingBtn" onclick="saveApproverMappings()"
+                class="w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-sm transition">
+          SAVE ALL MAPPINGS TO GOOGLE SHEET
+        </button>
+        <p id="saveMappingToast" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5"></p>
+      </div>
+    </div>
 
     <!-- Footer Tag -->
     <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
@@ -240,7 +357,32 @@
 
   <script>
     const GOOGLE_SHEET_WEBHOOK = "https://script.google.com/macros/s/AKfycbxJ0H05jZFubwf9j6gru2JaKSf882Z9fePBqU5VqyT3Nlgy9AJJ1HoL8sD25Z9qnKwG2A/exec";
+    const ADMIN_ACCESS_PIN = "1712027";
 
+    const WORKFLOW_ROLES = [
+      { role: "OFFICE_CLERK", label: "Office Clerk", nextLabel: "Section Commander" },
+      { role: "SECTION_CMDR", label: "Section Commander", nextLabel: "Platoon Commander" },
+      { role: "PLATOON_CMDR", label: "Platoon Commander", nextLabel: "ASI / Adjutant" },
+      { role: "ASI_ADJUTANT", label: "ASI / Adjutant", nextLabel: "Officer Commanding" }
+    ];
+
+    const STAGE_LABELS = {
+      OFFICE_CLERK: "Office Clerk",
+      SECTION_CMDR: "Section Commander",
+      PLATOON_CMDR: "Platoon Commander",
+      ASI_ADJUTANT: "ASI / Adjutant",
+      OC: "Officer Commanding",
+      COMPLETED: "Completed"
+    };
+
+    let approverMappings = [
+      { role: "OFFICE_CLERK", forceNo: "", rank: "HC/GD", name: "", pin: "1111", active: "YES" },
+      { role: "SECTION_CMDR", forceNo: "", rank: "SI/GD", name: "", pin: "2222", active: "YES" },
+      { role: "PLATOON_CMDR", forceNo: "", rank: "INSP/GD", name: "", pin: "3333", active: "YES" },
+      { role: "ASI_ADJUTANT", forceNo: "", rank: "ASI/GD", name: "", pin: "4444", active: "YES" }
+    ];
+
+    let activeDeskSession = null; // { role, forceNo, name, rank }
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
     let sigCanvas = null;
@@ -253,33 +395,30 @@
     let lastPdfFileName = "A171_Bn_Leave_Application_2027.pdf";
 
     function safeStorageGet(key) {
-      try {
-        return localStorage.getItem(key);
-      } catch (err) {
-        return null;
-      }
+      try { return localStorage.getItem(key); } catch (err) { return null; }
     }
-
     function safeStorageSet(key, val) {
-      try {
-        localStorage.setItem(key, val);
-      } catch (err) {}
+      try { localStorage.setItem(key, val); } catch (err) {}
     }
-
     function safeStorageRemove(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch (err) {}
+      try { localStorage.removeItem(key); } catch (err) {}
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       try {
         const savedLogo = safeStorageGet('crpf_custom_logo_2027');
-        if (savedLogo) {
-          applyLogoSrc(savedLogo);
+        if (savedLogo) applyLogoSrc(savedLogo);
+      } catch (err) {}
+
+      try {
+        const cachedMaps = safeStorageGet('a171_approver_maps_2027');
+        if (cachedMaps) {
+          const parsed = JSON.parse(cachedMaps);
+          if (Array.isArray(parsed) && parsed.length) approverMappings = parsed;
         }
       } catch (err) {}
 
+      renderMappingFormRows();
       initSignaturePad();
 
       try {
@@ -300,7 +439,33 @@
       } catch (err) {}
 
       fetchUserIp();
+      loadApproversFromSheet();
     });
+
+    function switchPortalTab(tabName) {
+      const appView = document.getElementById('portalApplicantView');
+      const deskView = document.getElementById('portalDeskView');
+      const adminView = document.getElementById('portalAdminView');
+
+      const btnApp = document.getElementById('tabBtnApplicant');
+      const btnDesk = document.getElementById('tabBtnDesk');
+      const btnAdmin = document.getElementById('tabBtnAdmin');
+
+      appView.classList.toggle('hidden', tabName !== 'applicant');
+      deskView.classList.toggle('hidden', tabName !== 'desk');
+      adminView.classList.toggle('hidden', tabName !== 'admin');
+
+      const activeClass = "py-2 px-2 rounded-lg bg-blue-900 text-white shadow-xs transition";
+      const inactiveClass = "py-2 px-2 rounded-lg text-slate-700 hover:bg-white transition";
+
+      btnApp.className = (tabName === 'applicant') ? activeClass : inactiveClass;
+      btnDesk.className = (tabName === 'desk') ? activeClass : inactiveClass;
+      btnAdmin.className = (tabName === 'admin') ? activeClass : inactiveClass;
+
+      if (tabName === 'desk' && activeDeskSession) {
+        loadAuthorityQueue(activeDeskSession.role);
+      }
+    }
 
     function fetchUserIp() {
       if (typeof fetch !== 'function') return;
@@ -319,8 +484,6 @@
         })
         .catch(() => {
           clientIpAddress = "Unavailable (Network Restricted)";
-          const ipSlot = document.getElementById('authIpValue');
-          if (ipSlot) ipSlot.textContent = clientIpAddress;
         });
     }
 
@@ -354,8 +517,7 @@
         const scaleX = sigCanvas.width / width;
         const scaleY = sigCanvas.height / height;
 
-        let clientX = 0;
-        let clientY = 0;
+        let clientX = 0, clientY = 0;
         if (e.touches && e.touches.length > 0) {
           clientX = e.touches[0].clientX;
           clientY = e.touches[0].clientY;
@@ -366,11 +528,7 @@
           clientX = e.clientX;
           clientY = e.clientY;
         }
-
-        return {
-          x: (clientX - rect.left) * scaleX,
-          y: (clientY - rect.top) * scaleY
-        };
+        return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
       }
 
       function startDraw(e) {
@@ -423,7 +581,6 @@
         sigCanvas.addEventListener('mousedown', startDraw);
         sigCanvas.addEventListener('mousemove', moveDraw);
         window.addEventListener('mouseup', endDraw);
-
         sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
         sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
         window.addEventListener('touchend', endDraw, { passive: false });
@@ -431,12 +588,8 @@
     }
 
     function clearDrawnSignature() {
-      if (!sigCanvas || !sigCtx) {
-        initSignaturePad();
-      }
-      if (sigCtx && sigCanvas) {
-        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-      }
+      if (!sigCanvas || !sigCtx) initSignaturePad();
+      if (sigCtx && sigCanvas) sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
       hasDrawnStroke = false;
       drawnSignatureDataUrl = "";
       updateSigStatus(false);
@@ -450,12 +603,8 @@
     function applyLogoSrc(src) {
       const mainImg = document.getElementById('mainLogoImg');
       if (mainImg) mainImg.src = src;
-      document.querySelectorAll('.nav-logo, .footer-logo').forEach(img => {
-        img.src = src;
-      });
-      document.querySelectorAll('link[rel*="icon"]').forEach(link => {
-        link.href = src;
-      });
+      document.querySelectorAll('.nav-logo, .footer-logo').forEach(img => { img.src = src; });
+      document.querySelectorAll('link[rel*="icon"]').forEach(link => { link.href = src; });
     }
 
     function handleLogoUpload(event) {
@@ -474,50 +623,19 @@
     const HOLIDAY_DATA = {
       2027: {
         GH: [
-          "2027-01-14",
-          "2027-01-26",
-          "2027-03-10",
-          "2027-03-26",
-          "2027-04-15",
-          "2027-04-19",
-          "2027-05-17",
-          "2027-05-20",
-          "2027-06-16",
-          "2027-08-15",
-          "2027-10-02",
-          "2027-10-08",
-          "2027-10-09",
-          "2027-10-29",
-          "2027-11-14",
-          "2027-12-25"
+          "2027-01-14", "2027-01-26", "2027-03-10", "2027-03-26",
+          "2027-04-15", "2027-04-19", "2027-05-17", "2027-05-20",
+          "2027-06-16", "2027-08-15", "2027-10-02", "2027-10-08",
+          "2027-10-09", "2027-10-29", "2027-11-14", "2027-12-25"
         ],
         RH: [
-          "2027-01-01",
-          "2027-01-15",
-          "2027-02-11",
-          "2027-02-19",
-          "2027-02-20",
-          "2027-03-02",
-          "2027-03-05",
-          "2027-03-06",
-          "2027-03-22",
-          "2027-03-23",
-          "2027-03-28",
-          "2027-04-07",
-          "2027-04-14",
-          "2027-05-09",
-          "2027-07-05",
-          "2027-08-15",
-          "2027-08-17",
-          "2027-09-04",
-          "2027-09-12",
-          "2027-10-06",
-          "2027-10-07",
-          "2027-10-15",
-          "2027-10-18",
-          "2027-10-28",
-          "2027-10-30",
-          "2027-10-31"
+          "2027-01-01", "2027-01-15", "2027-02-11", "2027-02-19",
+          "2027-02-20", "2027-03-02", "2027-03-05", "2027-03-06",
+          "2027-03-22", "2027-03-23", "2027-03-28", "2027-04-07",
+          "2027-04-14", "2027-05-09", "2027-07-05", "2027-08-15",
+          "2027-08-17", "2027-09-04", "2027-09-12", "2027-10-06",
+          "2027-10-07", "2027-10-15", "2027-10-18", "2027-10-28",
+          "2027-10-30", "2027-10-31"
         ],
         GHNames: {
           "2027-01-14": "Makar Sankranti / Magh Bihu",
@@ -569,35 +687,20 @@
     };
 
     function iso(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-
     function dmy(d) {
-      const day = String(d.getDate()).padStart(2, '0');
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const y = d.getFullYear();
-      return `${day}/${m}/${y}`;
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
     }
-
     function parseLocalDate(str) {
       if (!str) return null;
       const parts = str.split('-').map(Number);
       if (parts.length !== 3 || parts.some(isNaN)) return null;
       return new Date(parts[0], parts[1] - 1, parts[2]);
     }
-
     function fmt(d) {
-      return d.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        weekday: 'short'
-      });
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'short' });
     }
-
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, "&amp;")
@@ -605,29 +708,19 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
-
     function showError(msg) {
       const box = document.getElementById('errorBox');
-      if (box) {
-        box.textContent = msg;
-        box.classList.remove('hidden');
-      }
+      if (box) { box.textContent = msg; box.classList.remove('hidden'); }
       const resEl = document.getElementById('res');
       if (resEl) resEl.classList.add('hidden');
     }
-
     function clearError() {
       const box = document.getElementById('errorBox');
-      if (box) {
-        box.classList.add('hidden');
-        box.textContent = '';
-      }
+      if (box) { box.classList.add('hidden'); box.textContent = ''; }
     }
-
     function copyAppLink(e) {
       if (e) e.preventDefault();
-      const url = window.location.href;
-      const textToCopy = `A/171 Bn LEAVE 2027 - ${url}`;
+      const textToCopy = `A/171 Bn LEAVE 2027 - ${window.location.href}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(textToCopy).catch(() => {});
       }
@@ -637,21 +730,15 @@
         setTimeout(() => toast.classList.add('hidden'), 3000);
       }
     }
-
     function shareAppLink() {
       const url = window.location.href;
       const msg = `*A/171 Bn LEAVE 2027* (CRPF Leave Calculator)\nLink: ${url}`;
       if (navigator.share) {
-        navigator.share({
-          title: 'A/171 Bn LEAVE 2027',
-          text: 'A/171 Bn CRPF Leave Calculator 2027',
-          url: url
-        }).catch(() => {});
+        navigator.share({ title: 'A/171 Bn LEAVE 2027', text: 'A/171 Bn CRPF Leave Calculator 2027', url }).catch(() => {});
       } else {
         window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
       }
     }
-
     function onLanguageChange() {
       const langEl = document.getElementById('appLang');
       if (latestAppPayload && langEl) {
@@ -659,7 +746,6 @@
         renderGeneratedApplicationSection();
       }
     }
-
     function setAppLanguageFromCard(lang) {
       const selectEl = document.getElementById('appLang');
       if (selectEl) selectEl.value = lang;
@@ -668,36 +754,24 @@
         renderGeneratedApplicationSection();
       }
     }
-
     function formatPermissibleSummary(items) {
       if (!items || items.length === 0) return '';
-      const ghDates = [];
-      const rhDates = [];
-      const sunDates = [];
-
+      const ghDates = [], rhDates = [], sunDates = [];
       items.forEach(item => {
         if (item.kind === 'GH') ghDates.push(item.dateStr);
         else if (item.kind === 'RH') rhDates.push(item.dateStr);
         else if (item.kind === 'SUN') sunDates.push(item.dateStr);
       });
-
       const parts = [];
-      if (ghDates.length > 0) {
-        parts.push(`${ghDates.join(', ')} GH`);
-      }
+      if (ghDates.length > 0) parts.push(`${ghDates.join(', ')} GH`);
       if (rhDates.length > 0) {
-        const rhStr = rhDates.length > 1
-          ? rhDates.slice(0, -1).join(', ') + ' & ' + rhDates[rhDates.length - 1]
-          : rhDates[0];
+        const rhStr = rhDates.length > 1 ? rhDates.slice(0, -1).join(', ') + ' & ' + rhDates[rhDates.length - 1] : rhDates[0];
         parts.push(`${rhStr} RH`);
       }
       if (sunDates.length > 0) {
-        const sunStr = sunDates.length > 1
-          ? sunDates.slice(0, -1).join(', ') + ' & ' + sunDates[sunDates.length - 1]
-          : sunDates[0];
+        const sunStr = sunDates.length > 1 ? sunDates.slice(0, -1).join(', ') + ' & ' + sunDates[sunDates.length - 1] : sunDates[0];
         parts.push(`${sunStr} being Sunday`);
       }
-
       return parts.join(', ');
     }
 
@@ -721,30 +795,13 @@
         const para2Hindi = `अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए ${daysHindiPrayerText} प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।`;
 
         const plainText = [
-          `सेवा में,`,
-          `कम्पनी कमांडर महोदय,`,
-          `ए/171 वाहिनी, केरिपुबल,`,
-          `लुआंगकाओ, तामेंगलोंग (मणिपुर)`,
-          ``,
-          `द्वारा: निर्धारित प्रणाली`,
-          ``,
-          `विषय: ${daysHindiText} स्वीकृत करने हेतु आवेदन पत्र।`,
-          ``,
-          `महोदय,`,
-          para1Hindi,
-          ``,
-          para2Hindi,
-          ``,
-          `आपका आज्ञाकारी,`,
-          ``,
-          `(आवेदक के हस्ताक्षर)`,
-          ``,
-          `नाम: ${nameText}`,
-          `पद: ${rankText}`,
-          `बल सं.: ${forceNoText}`,
-          `वाहिनी: ए/171 वाहिनी, केरिपुबल`,
-          `दिनांक: ${payload.todayStr}`,
-          ``,
+          `सेवा में,`, `कम्पनी कमांडर महोदय,`, `ए/171 वाहिनी, केरिपुबल,`, `लुआंगकाओ, तामेंगलोंग (मणिपुर)`, ``,
+          `द्वारा: निर्धारित प्रणाली`, ``,
+          `विषय: ${daysHindiText} स्वीकृत करने हेतु आवेदन पत्र।`, ``,
+          `महोदय,`, para1Hindi, ``, para2Hindi, ``,
+          `आपका आज्ञाकारी,`, ``, `(आवेदक के हस्ताक्षर)`, ``,
+          `नाम: ${nameText}`, `पद: ${rankText}`, `बल सं.: ${forceNoText}`,
+          `वाहिनी: ए/171 वाहिनी, केरिपुबल`, `दिनांक: ${payload.todayStr}`, ``,
           `--- डिजिटल प्रमाणीकरण विवरण (Digital Authentication) ---`,
           `संदर्भ सं. (Ref ID): ${payload.docRefId}`,
           `आईपी पता (IP Address): ${payload.ipAddress}`,
@@ -787,13 +844,7 @@
             <p>Platform: ${escapeHtml(payload.shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
           </div>
         `;
-
-        return {
-          isHindi: true,
-          plainText,
-          html,
-          fileName: `Leave_Application_Hindi_Mangal_${payload.safeNameSlug}_2027.pdf`
-        };
+        return { isHindi: true, plainText, html, fileName: `Leave_Application_Hindi_Mangal_${payload.safeNameSlug}_2027.pdf` };
       }
 
       const permEng = permText ? ` with permission of ${permText}` : '';
@@ -801,35 +852,15 @@
       const engPara2Plain = `Keeping in view of above, kindly consider my request and grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`;
 
       const plainText = [
-        `To,`,
-        `The Officer Commanding,`,
-        `A/171 Bn, CRPF,`,
-        `Luangkao, Tamenglong (Manipur)`,
-        ``,
-        `Through: Proper Channel`,
-        ``,
-        `Subject: Application for grant of ${daysEngText}`,
-        ``,
-        `R/Sir,`,
-        engPara1Plain,
-        ``,
-        engPara2Plain,
-        ``,
-        `Yours faithfully,`,
-        ``,
-        `(Signature of Applicant)`,
-        ``,
-        `Name: ${nameText}`,
-        `Rank: ${rankText}`,
-        `Force No.: ${forceNoText}`,
-        `Unit: A/171 Bn, CRPF`,
-        `Date: ${payload.todayStr}`,
-        ``,
+        `To,`, `The Officer Commanding,`, `A/171 Bn, CRPF,`, `Luangkao, Tamenglong (Manipur)`, ``,
+        `Through: Proper Channel`, ``, `Subject: Application for grant of ${daysEngText}`, ``,
+        `R/Sir,`, engPara1Plain, ``, engPara2Plain, ``,
+        `Yours faithfully,`, ``, `(Signature of Applicant)`, ``,
+        `Name: ${nameText}`, `Rank: ${rankText}`, `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`, `Date: ${payload.todayStr}`, ``,
         `--- Digital Authentication Footer ---`,
-        `Ref ID: ${payload.docRefId}`,
-        `IP Address: ${payload.ipAddress}`,
-        `Generated On: ${payload.generatedAtStr} IST`,
-        `Signature Status: ${payload.sigAuthStatus}`,
+        `Ref ID: ${payload.docRefId}`, `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`, `Signature Status: ${payload.sigAuthStatus}`,
         `Device/Platform: ${payload.shortPlatform}`
       ].join('\n');
 
@@ -869,46 +900,19 @@
       `;
 
       const pdfLines = [
-        "To,",
-        "The Officer Commanding,",
-        "A/171 Bn, CRPF,",
-        "Luangkao, Tamenglong (Manipur)",
-        "",
-        "Through: Proper Channel",
-        "",
-        `Subject: Application for grant of ${daysEngText}`,
-        "",
-        "R/Sir,",
-        engPara1Plain,
-        "",
-        engPara2Plain,
-        "",
-        "Yours faithfully,",
-        "",
-        payload.signatureDataUrl ? "[Signature Attached]" : "(Signature of Applicant)",
-        "",
-        `Name: ${nameText}`,
-        `Rank: ${rankText}`,
-        `Force No.: ${forceNoText}`,
-        `Unit: A/171 Bn, CRPF`,
-        `Date: ${payload.todayStr}`,
-        "",
-        "--- Digital Authentication Footer ---",
-        `Language Version: English`,
-        `Ref ID: ${payload.docRefId}`,
-        `IP Address: ${payload.ipAddress}`,
-        `Generated On: ${payload.generatedAtStr} IST`,
-        `Signature Status: ${payload.sigAuthStatus}`,
+        "To,", "The Officer Commanding,", "A/171 Bn, CRPF,", "Luangkao, Tamenglong (Manipur)", "",
+        "Through: Proper Channel", "", `Subject: Application for grant of ${daysEngText}`, "",
+        "R/Sir,", engPara1Plain, "", engPara2Plain, "", "Yours faithfully,", "",
+        payload.signatureDataUrl ? "[Signature Attached]" : "(Signature of Applicant)", "",
+        `Name: ${nameText}`, `Rank: ${rankText}`, `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`, `Date: ${payload.todayStr}`, "",
+        "--- Digital Authentication Footer ---", `Language Version: English`,
+        `Ref ID: ${payload.docRefId}`, `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`, `Signature Status: ${payload.sigAuthStatus}`,
         `Device/Platform: ${payload.shortPlatform}`
       ];
 
-      return {
-        isHindi: false,
-        plainText,
-        html,
-        pdfLines,
-        fileName: `Leave_Application_English_${payload.safeNameSlug}_2027.pdf`
-      };
+      return { isHindi: false, plainText, html, pdfLines, fileName: `Leave_Application_English_${payload.safeNameSlug}_2027.pdf` };
     }
 
     function renderGeneratedApplicationSection() {
@@ -918,7 +922,6 @@
       const content = buildApplicationContent(latestAppPayload);
       lastApplicationPlainText = content.plainText;
       lastPdfFileName = content.fileName;
-
       const isHindi = latestAppPayload.lang === 'hi';
 
       container.innerHTML = `
@@ -949,19 +952,25 @@
         <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed bg-white">
           ${content.html}
         </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-200 space-y-2">
+          <button type="button" id="submitChannelBtn" onclick="submitThroughProperChannel()"
+                  class="w-full py-3 px-4 bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition">
+            SUBMIT THROUGH PROPER CHANNEL (CLERK -&gt; OC)
+          </button>
+          <p id="channelSubmitStatus" class="hidden text-xs font-bold p-2.5 rounded-lg"></p>
+        </div>
       `;
     }
 
     function calc() {
       clearError();
-
       try {
         const forceNo = (document.getElementById('forceNo')?.value || '').trim();
         const rank = document.getElementById('rank')?.value || '';
         const personName = (document.getElementById('personName')?.value || '').trim();
         const purpose = (document.getElementById('purpose')?.value || '').trim();
         const appLang = document.getElementById('appLang')?.value || 'en';
-
         const type = document.getElementById('type')?.value || 'CL';
         const startStr = document.getElementById('start')?.value || '';
         const applied = parseInt(document.getElementById('days')?.value, 10);
@@ -972,7 +981,6 @@
           showError('Force No poora 9 digits ka hona chahiye (e.g. 041712298)!');
           return;
         }
-
         const requestedStart = parseLocalDate(startStr);
         if (!requestedStart || isNaN(requestedStart.getTime())) {
           showError('Kripya sahi Leave Start Date chunein!');
@@ -1022,12 +1030,9 @@
             prevCursor.setDate(prevCursor.getDate() - 1);
           } else if (info.isRH && rhLeft > 0) {
             prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
-            rhLeft--;
-            rhCount++;
+            rhLeft--; rhCount++;
             prevCursor.setDate(prevCursor.getDate() - 1);
-          } else {
-            break;
-          }
+          } else break;
         }
         const prefixDaysCount = prefixTemp.length;
         permItems.push(...prefixTemp);
@@ -1039,26 +1044,12 @@
         while (counted < applied) {
           const info = getHolInfo(cur);
           let isFree = false;
-
           if (type === 'CL') {
-            if (info.isSun) {
-              isFree = true;
-              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' });
-            } else if (info.isGH) {
-              isFree = true;
-              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` });
-            } else if (info.isRH && rhLeft > 0) {
-              isFree = true;
-              permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` });
-              rhLeft--;
-              rhCount++;
-            }
+            if (info.isSun) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' }); }
+            else if (info.isGH) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` }); }
+            else if (info.isRH && rhLeft > 0) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` }); rhLeft--; rhCount++; }
           }
-
-          if (!isFree) {
-            counted++;
-          }
-
+          if (!isFree) counted++;
           end = new Date(cur);
           cur.setDate(cur.getDate() + 1);
         }
@@ -1066,36 +1057,20 @@
         let nxt = new Date(cur);
         while (true) {
           const info = getHolInfo(nxt);
-          if (info.isSun) {
-            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isGH) {
-            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` });
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else if (info.isRH && rhLeft > 0) {
-            permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` });
-            rhLeft--;
-            rhCount++;
-            end = new Date(nxt);
-            nxt.setDate(nxt.getDate() + 1);
-          } else {
-            break;
-          }
+          if (info.isSun) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' }); end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else if (info.isGH) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` }); end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else if (info.isRH && rhLeft > 0) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` }); rhLeft--; rhCount++; end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else break;
         }
 
         let jtStart = null, jtEnd = null;
         if (jt > 0) {
-          jtStart = new Date(end);
-          jtStart.setDate(jtStart.getDate() + 1);
-          jtEnd = new Date(end);
-          jtEnd.setDate(jtEnd.getDate() + jt);
+          jtStart = new Date(end); jtStart.setDate(jtStart.getDate() + 1);
+          jtEnd = new Date(end); jtEnd.setDate(jtEnd.getDate() + jt);
         }
 
         const reporting = new Date(end);
         reporting.setDate(reporting.getDate() + jt + 1);
-
         const totalStay = Math.round((end - requestedStart) / 86400000) + 1 + prefixDaysCount + jt;
 
         const joinedPerms = formatPermissibleSummary(permItems);
@@ -1105,33 +1080,16 @@
 
         let personRowsHtml = '';
         let personShareLines = [];
-        if (forceNo) {
-          personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`;
-          personShareLines.push(`Force No: ${forceNo}`);
-        }
-        if (rank) {
-          personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`;
-          personShareLines.push(`Rank: ${rank}`);
-        }
-        if (personName) {
-          personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`;
-          personShareLines.push(`Name: ${personName}`);
-        }
-        if (purpose) {
-          personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`;
-          personShareLines.push(`Purpose: ${purpose}`);
-        }
+        if (forceNo) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`; personShareLines.push(`Force No: ${forceNo}`); }
+        if (rank) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`; personShareLines.push(`Rank: ${rank}`); }
+        if (personName) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`; personShareLines.push(`Name: ${personName}`); }
+        if (purpose) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`; personShareLines.push(`Purpose: ${purpose}`); }
 
         const nowObj = new Date();
         const todayStr = dmy(nowObj);
         const generatedAtStr = nowObj.toLocaleString('en-IN', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
         });
         const shortPlatform = (navigator && (navigator.platform || (navigator.userAgent || '').slice(0, 40))) || 'Web';
         const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
@@ -1139,23 +1097,11 @@
         const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
 
         latestAppPayload = {
-          lang: appLang,
-          forceNo,
-          rank,
-          personName,
-          purpose,
-          type,
-          applied,
-          wefDateStr: dmy(requestedStart),
-          joinedPerms,
-          todayStr,
-          generatedAtStr,
-          shortPlatform,
-          docRefId,
-          sigAuthStatus,
-          ipAddress: clientIpAddress,
-          signatureDataUrl: drawnSignatureDataUrl,
-          safeNameSlug
+          lang: appLang, forceNo, rank, personName, purpose, type, applied,
+          wefDateStr: dmy(requestedStart), joinedPerms, todayStr, generatedAtStr,
+          shortPlatform, docRefId, sigAuthStatus, ipAddress: clientIpAddress,
+          signatureDataUrl: drawnSignatureDataUrl, safeNameSlug,
+          leaveSummaryText
         };
 
         lastReportText = [
@@ -1167,7 +1113,6 @@
 
         const resEl = document.getElementById('res');
         if (!resEl) return;
-
         resEl.classList.remove('hidden');
         resEl.innerHTML = `
           <div class="space-y-5">
@@ -1176,63 +1121,30 @@
                 <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
                 <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
               </div>
-
               <table class="w-full text-sm">
                 <tbody class="divide-y divide-blue-100">
                   ${personRowsHtml}
-                  <tr>
-                    <td class="py-2 text-slate-600">Leave Type</td>
-                    <td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">Leave Start (w.e.f.)</td>
-                    <td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">Leave End</td>
-                    <td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">Permissible Holidays</td>
-                    <td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">RH Use Hue</td>
-                    <td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">JT - Wapasi</td>
-                    <td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td>
-                  </tr>
+                  <tr><td class="py-2 text-slate-600">Leave Type</td><td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td></tr>
+                  <tr><td class="py-2 text-slate-600">Leave Start (w.e.f.)</td><td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td></tr>
+                  <tr><td class="py-2 text-slate-600">Leave End</td><td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td></tr>
+                  <tr><td class="py-2 text-slate-600">Permissible Holidays</td><td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td></tr>
+                  <tr><td class="py-2 text-slate-600">RH Use Hue</td><td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td></tr>
+                  <tr><td class="py-2 text-slate-600">JT - Wapasi</td><td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td></tr>
                   <tr class="bg-red-50/80">
                     <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
-                    <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">
-                      ${fmt(reporting)}
-                      <span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span>
-                    </td>
+                    <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">${fmt(reporting)}<span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span></td>
                   </tr>
-                  <tr>
-                    <td class="py-2 text-slate-600">Total Ghar Par</td>
-                    <td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td>
-                  </tr>
+                  <tr><td class="py-2 text-slate-600">Total Ghar Par</td><td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td></tr>
                 </tbody>
               </table>
-
               <div class="mt-3 pt-3 border-t border-blue-200">
                 <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
-                <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">
-                  ${escapeHtml(leaveSummaryText)}
-                </div>
+                <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">${escapeHtml(leaveSummaryText)}</div>
               </div>
-
               <div class="mt-4">
-                <button type="button" onclick="shareWhatsApp()"
-                        class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                  WhatsApp Share Summary
-                </button>
+                <button type="button" onclick="shareWhatsApp()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">WhatsApp Share Summary</button>
               </div>
             </div>
-
             <div id="generatedAppWrapper" class="bg-white rounded-2xl p-5 sm:p-7"></div>
           </div>
         `;
@@ -1240,13 +1152,14 @@
         renderGeneratedApplicationSection();
         resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        // Send 10-column activity log to Google Sheet
+        // Send 10-column calculation activity log to Google Sheet
         if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
           fetch(GOOGLE_SHEET_WEBHOOK, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              action: "logCalculation",
               forceNo: forceNo,
               rank: rank,
               name: personName,
@@ -1264,18 +1177,357 @@
       }
     }
 
+    // ==================== PROPER CHANNEL WORKFLOW FUNCTIONS ====================
+
+    function submitThroughProperChannel() {
+      if (!latestAppPayload) {
+        alert("Pehle leave calculate karke application generate karein.");
+        return;
+      }
+      if (!latestAppPayload.forceNo || !/^\d{9}$/.test(latestAppPayload.forceNo) || !latestAppPayload.personName || !latestAppPayload.rank) {
+        alert("Proper channel mein submit karne ke liye 9-digit Force No, Rank aur Name bharna zaroori hai.");
+        return;
+      }
+
+      const btn = document.getElementById('submitChannelBtn');
+      const statusEl = document.getElementById('channelSubmitStatus');
+      if (btn) { btn.disabled = true; btn.textContent = "Submitting to Office Clerk..."; }
+
+      const content = buildApplicationContent(latestAppPayload);
+      const appId = "A171-" + Date.now().toString().slice(-6);
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "submitApplication",
+          appId: appId,
+          forceNo: latestAppPayload.forceNo,
+          rank: latestAppPayload.rank,
+          name: latestAppPayload.personName,
+          typeOfLeave: latestAppPayload.type,
+          noOfDays: latestAppPayload.applied,
+          purpose: latestAppPayload.purpose,
+          leaveSummary: latestAppPayload.leaveSummaryText,
+          ipAddress: latestAppPayload.ipAddress,
+          signatureStatus: latestAppPayload.sigAuthStatus,
+          language: latestAppPayload.lang,
+          applicationText: content.plainText,
+          refId: latestAppPayload.docRefId
+        })
+      })
+      .then(() => {
+        if (statusEl) {
+          statusEl.className = "text-xs font-bold p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200";
+          statusEl.textContent = `Submitted! App ID: ${appId} — Ab yeh application Office Clerk ke paas pending hai.`;
+          statusEl.classList.remove('hidden');
+        }
+        const trackInput = document.getElementById('trackForceNoInput');
+        if (trackInput) trackInput.value = latestAppPayload.forceNo;
+      })
+      .catch(() => {
+        if (statusEl) {
+          statusEl.className = "text-xs font-bold p-2.5 rounded-lg bg-red-50 text-red-800 border border-red-200";
+          statusEl.textContent = "Submit karte waqt network error aaya. Kripya dobara try karein.";
+          statusEl.classList.remove('hidden');
+        }
+      })
+      .finally(() => {
+        if (btn) { btn.disabled = false; btn.textContent = "SUBMIT THROUGH PROPER CHANNEL (CLERK -> OC)"; }
+      });
+    }
+
+    function trackApplicationStatus() {
+      const fNo = (document.getElementById('trackForceNoInput')?.value || '').trim();
+      const outEl = document.getElementById('trackStatusResult');
+      if (!fNo || !outEl) return;
+
+      outEl.classList.remove('hidden');
+      outEl.innerHTML = `<span class="text-slate-500 font-semibold">Checking status...</span>`;
+
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=ALL&forceNo=${encodeURIComponent(fNo)}`)
+        .then(r => r.json())
+        .then(res => {
+          if (!res || res.status !== "success" || !Array.isArray(res.applications) || res.applications.length === 0) {
+            outEl.innerHTML = `<span class="text-slate-600 font-semibold">Is Force No (${escapeHtml(fNo)}) ke liye koi submitted application nahi mili.</span>`;
+            return;
+          }
+
+          outEl.innerHTML = res.applications.slice(0, 3).map(app => `
+            <div class="border-b border-slate-100 last:border-b-0 pb-1.5 last:pb-0">
+              <div class="flex items-center justify-between font-bold text-slate-900">
+                <span>${escapeHtml(app.appId)} (${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)}d)</span>
+                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px]">${escapeHtml(app.status)}</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-0.5">
+                Clerk: ${escapeHtml(app.clerkRemark || '-')} | Sec Cmdr: ${escapeHtml(app.secCmdrRemark || '-')} | Plt Cmdr: ${escapeHtml(app.pltCmdrRemark || '-')} | ASI/Adj: ${escapeHtml(app.asiAdjRemark || '-')} | OC: ${escapeHtml(app.ocRemark || '-')}
+              </p>
+            </div>
+          `).join('');
+        })
+        .catch(() => {
+          outEl.innerHTML = `<span class="text-red-600 font-semibold">Status fetch nahi ho paaya. Apps Script GET access check karein.</span>`;
+        });
+    }
+
+    // ==================== ADMIN MAPPING ====================
+
+    function unlockAdminMapping() {
+      const pinVal = (document.getElementById('adminPinInput')?.value || '').trim();
+      const errEl = document.getElementById('adminAuthError');
+      if (pinVal === ADMIN_ACCESS_PIN) {
+        if (errEl) errEl.classList.add('hidden');
+        document.getElementById('adminLockBox').classList.add('hidden');
+        document.getElementById('adminMappingEditor').classList.remove('hidden');
+        renderMappingFormRows();
+      } else if (errEl) {
+        errEl.textContent = "Galat Admin PIN!";
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function renderMappingFormRows() {
+      const container = document.getElementById('mappingRowsContainer');
+      if (!container) return;
+
+      container.innerHTML = WORKFLOW_ROLES.map((item, idx) => {
+        const existing = approverMappings.find(m => m.role === item.role) || {
+          role: item.role, forceNo: "", rank: "", name: "", pin: "", active: "YES"
+        };
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-950">${idx + 1}. ${item.label}</span>
+              <span class="text-[10px] font-bold text-slate-500">Forwards to: ${item.nextLabel}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="map_force_${item.role}" value="${escapeHtml(existing.forceNo)}" maxlength="9" placeholder="Force No (9 digits)"
+                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+              <input type="text" id="map_rank_${item.role}" value="${escapeHtml(existing.rank)}" placeholder="Rank (e.g. SI/GD)"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="map_name_${item.role}" value="${escapeHtml(existing.name)}" placeholder="Full Name"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+              <input type="text" id="map_pin_${item.role}" value="${escapeHtml(existing.pin)}" placeholder="Login PIN"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function collectMappingsFromUi() {
+      return WORKFLOW_ROLES.map(item => ({
+        role: item.role,
+        forceNo: (document.getElementById(`map_force_${item.role}`)?.value || '').trim(),
+        rank: (document.getElementById(`map_rank_${item.role}`)?.value || '').trim(),
+        name: (document.getElementById(`map_name_${item.role}`)?.value || '').trim(),
+        pin: (document.getElementById(`map_pin_${item.role}`)?.value || '').trim(),
+        active: "YES"
+      }));
+    }
+
+    function saveApproverMappings() {
+      approverMappings = collectMappingsFromUi();
+      safeStorageSet('a171_approver_maps_2027', JSON.stringify(approverMappings));
+
+      const btn = document.getElementById('saveMappingBtn');
+      const toast = document.getElementById('saveMappingToast');
+      if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "saveApprovers",
+          approvers: approverMappings
+        })
+      })
+      .then(() => {
+        if (toast) {
+          toast.textContent = "Mappings saved locally & sent to Google Sheet (Approvers tab)!";
+          toast.classList.remove('hidden');
+        }
+      })
+      .finally(() => {
+        if (btn) { btn.disabled = false; btn.textContent = "SAVE ALL MAPPINGS TO GOOGLE SHEET"; }
+      });
+    }
+
+    function loadApproversFromSheet() {
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getApprovers`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === "success" && Array.isArray(res.approvers) && res.approvers.length > 0) {
+            approverMappings = res.approvers;
+            safeStorageSet('a171_approver_maps_2027', JSON.stringify(approverMappings));
+            renderMappingFormRows();
+          }
+        })
+        .catch(() => {});
+    }
+
+    // ==================== AUTHORITY DESK FUNCTIONS ====================
+
+    function loginAuthorityDesk() {
+      const selectedRole = document.getElementById('deskRoleSelect')?.value || 'OFFICE_CLERK';
+      const enteredForceNo = (document.getElementById('deskForceNoInput')?.value || '').trim();
+      const enteredPin = (document.getElementById('deskPinInput')?.value || '').trim();
+      const msgEl = document.getElementById('deskAuthMessage');
+      const badgeEl = document.getElementById('deskSessionBadge');
+
+      if (!enteredForceNo || !enteredPin) {
+        if (msgEl) { msgEl.textContent = "Force No aur PIN dono daalein."; msgEl.className = "text-xs font-bold text-red-600"; }
+        return;
+      }
+
+      if (selectedRole === "OC") {
+        if (enteredPin === ADMIN_ACCESS_PIN) {
+          activeDeskSession = { role: "OC", forceNo: enteredForceNo, rank: "OC", name: "Officer Commanding" };
+        } else {
+          if (msgEl) { msgEl.textContent = "OC login ke liye Admin PIN daalein."; msgEl.className = "text-xs font-bold text-red-600"; }
+          return;
+        }
+      } else {
+        const matched = approverMappings.find(
+          m => m.role === selectedRole && String(m.forceNo).trim() === enteredForceNo && String(m.pin).trim() === enteredPin
+        );
+        if (!matched) {
+          if (msgEl) { msgEl.textContent = "Force No ya PIN is designation ke liye mapped nahi hai."; msgEl.className = "text-xs font-bold text-red-600"; }
+          return;
+        }
+        activeDeskSession = {
+          role: matched.role,
+          forceNo: matched.forceNo,
+          rank: matched.rank,
+          name: matched.name
+        };
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = `${STAGE_LABELS[activeDeskSession.role]} (${activeDeskSession.forceNo})`;
+        badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      }
+      if (msgEl) {
+        msgEl.textContent = `Logged in as ${activeDeskSession.rank || ''} ${activeDeskSession.name || STAGE_LABELS[activeDeskSession.role]}`;
+        msgEl.className = "text-xs font-bold text-emerald-700";
+      }
+
+      loadAuthorityQueue(activeDeskSession.role);
+    }
+
+    function logoutAuthorityDesk() {
+      activeDeskSession = null;
+      const badgeEl = document.getElementById('deskSessionBadge');
+      const msgEl = document.getElementById('deskAuthMessage');
+      const queueEl = document.getElementById('deskQueueContainer');
+      if (badgeEl) { badgeEl.textContent = "Logged Out"; badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"; }
+      if (msgEl) { msgEl.textContent = ""; }
+      if (queueEl) { queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Logged out.</p>`; }
+    }
+
+    function loadAuthorityQueue(stage) {
+      const queueEl = document.getElementById('deskQueueContainer');
+      if (!queueEl) return;
+      queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Loading pending applications...</p>`;
+
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=${encodeURIComponent(stage)}`)
+        .then(r => r.json())
+        .then(res => {
+          if (!res || res.status !== "success" || !Array.isArray(res.applications) || res.applications.length === 0) {
+            queueEl.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-xs font-semibold text-slate-600">Is stage (${escapeHtml(STAGE_LABELS[stage] || stage)}) par koi pending application nahi hai.</div>`;
+            return;
+          }
+
+          queueEl.innerHTML = res.applications.map(app => {
+            const isFinalStage = (stage === "OC");
+            const primaryBtnLabel = isFinalStage ? "Sanction Leave" : "Add Remark & Forward";
+            return `
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-indigo-950">${escapeHtml(app.appId)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${escapeHtml(app.status)}</span>
+                </div>
+                <div class="text-xs text-slate-800 space-y-0.5">
+                  <p><strong>Applicant:</strong> ${escapeHtml(app.forceNo)} | ${escapeHtml(app.rank)} | ${escapeHtml(app.name)}</p>
+                  <p><strong>Leave:</strong> ${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)} Days | <strong>Purpose:</strong> ${escapeHtml(app.purpose)}</p>
+                  <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(app.leaveSummary)}</p>
+                </div>
+                <div class="text-[11px] text-slate-600 space-y-0.5">
+                  ${app.clerkRemark ? `<p><strong>Clerk Remark:</strong> ${escapeHtml(app.clerkRemark)}</p>` : ''}
+                  ${app.secCmdrRemark ? `<p><strong>Section Cmdr Remark:</strong> ${escapeHtml(app.secCmdrRemark)}</p>` : ''}
+                  ${app.pltCmdrRemark ? `<p><strong>Platoon Cmdr Remark:</strong> ${escapeHtml(app.pltCmdrRemark)}</p>` : ''}
+                  ${app.asiAdjRemark ? `<p><strong>ASI/Adjutant Remark:</strong> ${escapeHtml(app.asiAdjRemark)}</p>` : ''}
+                </div>
+                <input type="text" id="remark_${escapeHtml(app.appId)}" placeholder="Apna remark / recommendation likhein..."
+                       class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 outline-none">
+                <div class="flex gap-2">
+                  <button type="button" onclick="decideStageApplication('${escapeHtml(app.appId)}', 'FORWARD')"
+                          class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-lg transition">
+                    ${primaryBtnLabel}
+                  </button>
+                  <button type="button" onclick="decideStageApplication('${escapeHtml(app.appId)}', 'REJECT')"
+                          class="py-2 px-3 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold rounded-lg transition">
+                    Reject
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        })
+        .catch(() => {
+          queueEl.innerHTML = `<p class="text-xs text-red-600 text-center py-4">Queue load karne mein error aaya.</p>`;
+        });
+    }
+
+    function decideStageApplication(appId, decision) {
+      if (!activeDeskSession) {
+        alert("Pehle login karein.");
+        return;
+      }
+      const remarkVal = (document.getElementById(`remark_${appId}`)?.value || '').trim();
+      if (!remarkVal) {
+        alert("Kripya remark / recommendation daalein.");
+        return;
+      }
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "processStage",
+          appId: appId,
+          stage: activeDeskSession.role,
+          decision: decision,
+          remark: remarkVal,
+          actorInfo: `${activeDeskSession.rank || ''} ${activeDeskSession.name || ''} (${activeDeskSession.forceNo})`.trim()
+        })
+      })
+      .then(() => {
+        alert(decision === "REJECT" ? `Application ${appId} rejected.` : `Application ${appId} processed & forwarded!`);
+        setTimeout(() => loadAuthorityQueue(activeDeskSession.role), 800);
+      })
+      .catch(() => {
+        alert("Action process karte waqt error aaya.");
+      });
+    }
+
+    // ==================== PDF & SHARE FUNCTIONS ====================
+
     async function createHindiMangalPdfBlob(content) {
       if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
         throw new Error("PDF libraries not loaded");
       }
-
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
-
       const renderBox = document.getElementById('hindiPdfRenderBox');
       renderBox.innerHTML = content.html;
-
       const prevStyle = renderBox.getAttribute('style') || '';
       renderBox.style.position = 'fixed';
       renderBox.style.left = '0';
@@ -1287,36 +1539,25 @@
       renderBox.style.zIndex = '99999';
 
       try {
-        const canvas = await html2canvas(renderBox, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false
-        });
-
+        const canvas = await html2canvas(renderBox, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
         const imgData = canvas.toDataURL('image/jpeg', 0.96);
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
         const margin = 10;
         const usableWidth = pdfWidth - margin * 2;
         const imgHeight = (canvas.height * usableWidth) / canvas.width;
-
         let heightLeft = imgHeight;
         let position = margin;
-
         pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
         heightLeft -= (pdfHeight - margin * 2);
-
         while (heightLeft > 0) {
           position = heightLeft - imgHeight + margin;
           pdf.addPage();
           pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
           heightLeft -= (pdfHeight - margin * 2);
         }
-
         return pdf.output('blob');
       } finally {
         renderBox.setAttribute('style', prevStyle);
@@ -1328,72 +1569,43 @@
       if (!latestAppPayload || !window.jspdf || !window.jspdf.jsPDF) {
         throw new Error("jsPDF not available");
       }
-
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: "pt", format: "a4" });
-
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
       const marginX = 48;
       const maxWidth = pageWidth - marginX * 2;
       let y = 54;
-
       doc.setFont("times", "normal");
       doc.setFontSize(11.5);
       doc.setTextColor(0, 0, 0);
 
       for (let i = 0; i < content.pdfLines.length; i++) {
         const line = content.pdfLines[i];
-
         if (line === "[Signature Attached]" && latestAppPayload.signatureDataUrl) {
-          if (y + 52 > pageHeight - 40) {
-            doc.addPage();
-            y = 54;
-          }
-          try {
-            doc.addImage(latestAppPayload.signatureDataUrl, "PNG", marginX, y, 120, 42);
-            y += 50;
-            continue;
-          } catch (imgErr) {}
+          if (y + 52 > pageHeight - 40) { doc.addPage(); y = 54; }
+          try { doc.addImage(latestAppPayload.signatureDataUrl, "PNG", marginX, y, 120, 42); y += 50; continue; } catch (imgErr) {}
         }
-
         const wrapped = doc.splitTextToSize(line || " ", maxWidth);
         const lineHeight = line ? 16 : 9;
-
         for (let j = 0; j < wrapped.length; j++) {
-          if (y + lineHeight > pageHeight - 40) {
-            doc.addPage();
-            y = 54;
-          }
+          if (y + lineHeight > pageHeight - 40) { doc.addPage(); y = 54; }
           doc.text(wrapped[j], marginX, y);
           y += lineHeight;
         }
       }
-
       return doc.output("blob");
     }
 
     async function shareApplicationAsPdfWhatsApp() {
-      if (!latestAppPayload) {
-        alert("Pehle application generate karein.");
-        return;
-      }
-
+      if (!latestAppPayload) { alert("Pehle application generate karein."); return; }
       const btn = document.getElementById('sharePdfBtn');
       const origText = btn ? btn.textContent : '';
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Preparing PDF...';
-      }
-
+      if (btn) { btn.disabled = true; btn.textContent = 'Preparing PDF...'; }
       try {
         const content = buildApplicationContent(latestAppPayload);
-        const pdfBlob = content.isHindi
-          ? await createHindiMangalPdfBlob(content)
-          : createEnglishVectorPdfBlob(content);
-
+        const pdfBlob = content.isHindi ? await createHindiMangalPdfBlob(content) : createEnglishVectorPdfBlob(content);
         const pdfFile = new File([pdfBlob], content.fileName, { type: "application/pdf" });
-
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
           await navigator.share({
             title: "A/171 Bn LEAVE 2027 - Leave Application",
@@ -1409,33 +1621,26 @@
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
-
           const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${content.fileName})`);
           window.open(`https://wa.me/?text=${waText}`, "_blank");
         }
       } catch (err) {
         alert("PDF share karte waqt dikkat aayi. Kripya dobara try karein.");
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = origText || "Share PDF on WhatsApp";
-        }
+        if (btn) { btn.disabled = false; btn.textContent = origText || "Share PDF on WhatsApp"; }
       }
     }
 
     function copyApplicationText() {
       if (!lastApplicationPlainText) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(lastApplicationPlainText).then(() => {
-          alert('Leave Application text copied!');
-        }).catch(() => {});
+        navigator.clipboard.writeText(lastApplicationPlainText).then(() => alert('Leave Application text copied!')).catch(() => {});
       }
     }
 
     function shareWhatsApp() {
       if (!lastReportText) return;
-      const url = `https://wa.me/?text=${encodeURIComponent(lastReportText)}`;
-      window.open(url, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(lastReportText)}`, '_blank');
     }
   </script>
 </body>
