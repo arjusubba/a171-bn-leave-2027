@@ -384,7 +384,7 @@
     ];
 
     let activeDeskSession = null;
-    let deskSignatureMap = {}; // { [appId]: { dataUrl, signed } }
+    let deskSignatureMap = {};
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
     let sigCanvas = null;
@@ -602,7 +602,6 @@
       }
     }
 
-    // Per-application signature pad for Authority Desk
     function initDeskSignaturePads() {
       const canvases = document.querySelectorAll('[id^="deskSigCanvas_"]');
       canvases.forEach(canvas => {
@@ -715,7 +714,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Synced with Annexure-I (GH) & Annexure-II (RH) for Central Government Offices in Assam - 2027
     const HOLIDAY_DATA = {
       2027: {
         GH: [
@@ -761,4 +759,1003 @@
           "2027-03-05": "Jamat-Ul-Vida",
           "2027-03-06": "Maha Shivratri",
           "2027-03-22": "Holika Dahan / Dol yatra",
-          "2027
+          "2027-03-23": "Holi",
+          "2027-03-28": "Easter Sunday",
+          "2027-04-07": "Chaitra Sukladi / Gudi Padava / Ugadi / Cheti Chand / 1st Navratra",
+          "2027-04-14": "Vaisakhi / Vishu / Meshadi",
+          "2027-05-09": "Guru Rabindranath Tagore's Birthday",
+          "2027-07-05": "Rath Yatra",
+          "2027-08-15": "Parsi New Year's Day / Navroz",
+          "2027-08-17": "Raksha Bandhan",
+          "2027-09-04": "Ganesh Chaturthi / Vinayak Chaturthi",
+          "2027-09-12": "Onam or Thiru Onam Day",
+          "2027-10-06": "Dussehra (Saptami)",
+          "2027-10-07": "Dussehra (Mahashtami)",
+          "2027-10-15": "Maharishi Valmiki's Birthday",
+          "2027-10-18": "Karaka Chaturthi / Karwa Chouth",
+          "2027-10-28": "Naraka Chaturdasi",
+          "2027-10-30": "Govardhan Puja",
+          "2027-10-31": "Bhai Duj"
+        }
+      }
+    };
+
+    function iso(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function dmy(d) {
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    }
+    function parseLocalDate(str) {
+      if (!str) return null;
+      const parts = str.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+    function fmt(d) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'short' });
+    }
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      if (box) { box.textContent = msg; box.classList.remove('hidden'); }
+      const resEl = document.getElementById('res');
+      if (resEl) resEl.classList.add('hidden');
+    }
+    function clearError() {
+      const box = document.getElementById('errorBox');
+      if (box) { box.classList.add('hidden'); box.textContent = ''; }
+    }
+    function copyAppLink(e) {
+      if (e) e.preventDefault();
+      const textToCopy = `A/171 Bn LEAVE 2027 - ${window.location.href}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).catch(() => {});
+      }
+      const toast = document.getElementById('copyToast');
+      if (toast) {
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3000);
+      }
+    }
+    function shareAppLink() {
+      const url = window.location.href;
+      const msg = `*A/171 Bn LEAVE 2027* (CRPF Leave Calculator)\nLink: ${url}`;
+      if (navigator.share) {
+        navigator.share({ title: 'A/171 Bn LEAVE 2027', text: 'A/171 Bn CRPF Leave Calculator 2027', url }).catch(() => {});
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      }
+    }
+    function onLanguageChange() {
+      const langEl = document.getElementById('appLang');
+      if (latestAppPayload && langEl) {
+        latestAppPayload.lang = langEl.value;
+        renderGeneratedApplicationSection();
+      }
+    }
+    function setAppLanguageFromCard(lang) {
+      const selectEl = document.getElementById('appLang');
+      if (selectEl) selectEl.value = lang;
+      if (latestAppPayload) {
+        latestAppPayload.lang = lang;
+        renderGeneratedApplicationSection();
+      }
+    }
+    function formatPermissibleSummary(items) {
+      if (!items || items.length === 0) return '';
+      const ghDates = [], rhDates = [], sunDates = [];
+      items.forEach(item => {
+        if (item.kind === 'GH') ghDates.push(item.dateStr);
+        else if (item.kind === 'RH') rhDates.push(item.dateStr);
+        else if (item.kind === 'SUN') sunDates.push(item.dateStr);
+      });
+      const parts = [];
+      if (ghDates.length > 0) parts.push(`${ghDates.join(', ')} GH`);
+      if (rhDates.length > 0) {
+        const rhStr = rhDates.length > 1 ? rhDates.slice(0, -1).join(', ') + ' & ' + rhDates[rhDates.length - 1] : rhDates[0];
+        parts.push(`${rhStr} RH`);
+      }
+      if (sunDates.length > 0) {
+        const sunStr = sunDates.length > 1 ? sunDates.slice(0, -1).join(', ') + ' & ' + sunDates[sunDates.length - 1] : sunDates[0];
+        parts.push(`${sunStr} being Sunday`);
+      }
+      return parts.join(', ');
+    }
+
+    function buildApplicationContent(payload) {
+      const isHindi = payload.lang === 'hi';
+      const leaveKindHindi = payload.type === 'EL' ? 'अर्जित अवकाश' : 'आकस्मिक अवकाश';
+      const leaveKindTagHindi = payload.type === 'EL' ? 'अर्जित (EL) अवकाश' : 'आकस्मिक (CL) अवकाश';
+      const daysHindiText = `${payload.applied} दिनों का ${leaveKindTagHindi}`;
+      const daysHindiPrayerText = `${payload.applied} दिनों की ${leaveKindHindi}`;
+      const daysEngText = `${payload.applied} ${payload.applied === 1 ? 'day' : 'days'} ${payload.type}`;
+
+      const purposeText = payload.purpose || (isHindi ? 'घरेलू समस्या' : 'Domestic problem');
+      const nameText = payload.personName || '.............';
+      const rankText = payload.rank || '.............';
+      const forceNoText = payload.forceNo || '......';
+      const permText = payload.joinedPerms || '';
+
+      if (isHindi) {
+        const permClauseHindi = permText ? ` ${permText} की अनुमति सहित` : '';
+        const para1Hindi = `महोदय, सविनय निवेदन है कि प्रार्थी बल संख्या ${forceNoText} पद ${rankText} नाम ${nameText} का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में ए/171 में कार्यरत है और प्रार्थी अपनी ${purposeText} के कारण दिनांक ${payload.wefDateStr} को ${daysHindiText}${permClauseHindi} जाना चाहता है।`;
+        const para2Hindi = `अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए ${daysHindiPrayerText} प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।`;
+
+        const plainText = [
+          `सेवा में,`, `कम्पनी कमांडर महोदय,`, `ए/171 वाहिनी, केरिपुबल,`, `लुआंगकाओ, तामेंगलोंग (मणिपुर)`, ``,
+          `द्वारा: निर्धारित प्रणाली`, ``,
+          `विषय: ${daysHindiText} स्वीकृत करने हेतु आवेदन पत्र।`, ``,
+          `महोदय,`, para1Hindi, ``, para2Hindi, ``,
+          `आपका आज्ञाकारी,`, ``, `(आवेदक के हस्ताक्षर)`, ``,
+          `नाम: ${nameText}`, `पद: ${rankText}`, `बल सं.: ${forceNoText}`,
+          `वाहिनी: ए/171 वाहिनी, केरिपुबल`, `दिनांक: ${payload.todayStr}`, ``,
+          `--- डिजिटल प्रमाणीकरण विवरण (Digital Authentication) ---`,
+          `संदर्भ सं. (Ref ID): ${payload.docRefId}`,
+          `आईपी पता (IP Address): ${payload.ipAddress}`,
+          `समय (Timestamp): ${payload.generatedAtStr} IST`,
+          `हस्ताक्षर स्थिति: ${payload.sigAuthStatus}`,
+          `उपकरण / माध्यम: ${payload.shortPlatform}`
+        ].join('\n');
+
+        const html = `
+          <div class="hindi-mangal space-y-1">
+            <p>सेवा में,</p>
+            <p>कम्पनी कमांडर महोदय,</p>
+            <p>ए/171 वाहिनी, केरिपुबल,</p>
+            <p>लुआंगकाओ, तामेंगलोंग (मणिपुर)</p>
+          </div>
+          <p class="hindi-mangal pt-1"><strong>द्वारा:</strong> निर्धारित प्रणाली</p>
+          <p class="hindi-mangal pt-2"><strong>विषय:</strong> ${escapeHtml(daysHindiText)} स्वीकृत करने हेतु आवेदन पत्र।</p>
+          <div class="hindi-mangal pt-2 space-y-2.5">
+            <p>महोदय,</p>
+            <p>सविनय निवेदन है कि प्रार्थी बल संख्या <strong>${escapeHtml(forceNoText)}</strong> पद <strong>${escapeHtml(rankText)}</strong> नाम <strong>${escapeHtml(nameText)}</strong> का अर्ज इस प्रकार है कि प्रार्थी वर्तमान में <strong>ए/171</strong> में कार्यरत है और प्रार्थी अपनी <strong>${escapeHtml(purposeText)}</strong> के कारण दिनांक <strong>${escapeHtml(payload.wefDateStr)}</strong> को <strong>${escapeHtml(daysHindiText)}</strong>${permText ? ` <strong>${escapeHtml(permText)}</strong> की अनुमति सहित` : ''} जाना चाहता है।</p>
+            <p>अतः महोदय से विनम्र निवेदन है कि प्रार्थी के उपरोक्त समस्या और अर्ज को ध्यान में रखते हुए <strong>${escapeHtml(daysHindiPrayerText)}</strong> प्रदान करने की कृपा करें, प्रार्थी आपका सदैव आभारी रहेगा।</p>
+          </div>
+          <div class="hindi-mangal pt-5">
+            <p>आपका आज्ञाकारी,</p>
+            ${payload.signatureDataUrl
+              ? `<div class="mt-3 mb-1"><img src="${payload.signatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+              : `<p class="mt-7 mb-1 text-slate-700">(आवेदक के हस्ताक्षर)</p>`}
+            <div class="mt-2 space-y-0.5">
+              <p><strong>नाम:</strong> ${escapeHtml(nameText)}</p>
+              <p><strong>पद:</strong> ${escapeHtml(rankText)}</p>
+              <p><strong>बल सं.:</strong> ${escapeHtml(forceNoText)}</p>
+              <p><strong>वाहिनी:</strong> ए/171 वाहिनी, केरिपुबल</p>
+              <p><strong>दिनांक:</strong> ${escapeHtml(payload.todayStr)}</p>
+            </div>
+          </div>
+          <div class="hindi-mangal pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+            <p><strong>डिजिटल प्रमाणीकरण विवरण (Digital Authentication):</strong></p>
+            <p>Ref ID: ${escapeHtml(payload.docRefId)} | Signature: ${escapeHtml(payload.sigAuthStatus)}</p>
+            <p>IP Address: <span id="authIpValue">${escapeHtml(payload.ipAddress)}</span> | Timestamp: ${escapeHtml(payload.generatedAtStr)} IST</p>
+            <p>Platform: ${escapeHtml(payload.shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+          </div>
+        `;
+        return { isHindi: true, plainText, html, fileName: `Leave_Application_Hindi_Mangal_${payload.safeNameSlug}_2027.pdf` };
+      }
+
+      const permEng = permText ? ` with permission of ${permText}` : '';
+      const engPara1Plain = `With most humble and respectfully , I force no ${forceNoText} Rank ${rankText} Name ${nameText} of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent ${purposeText} I wish to avail ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng}.`;
+      const engPara2Plain = `Keeping in view of above, kindly consider my request and grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`;
+
+      const plainText = [
+        `To,`, `The Officer Commanding,`, `A/171 Bn, CRPF,`, `Luangkao, Tamenglong (Manipur)`, ``,
+        `Through: Proper Channel`, ``, `Subject: Application for grant of ${daysEngText}`, ``,
+        `R/Sir,`, engPara1Plain, ``, engPara2Plain, ``,
+        `Yours faithfully,`, ``, `(Signature of Applicant)`, ``,
+        `Name: ${nameText}`, `Rank: ${rankText}`, `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`, `Date: ${payload.todayStr}`, ``,
+        `--- Digital Authentication Footer ---`,
+        `Ref ID: ${payload.docRefId}`, `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`, `Signature Status: ${payload.sigAuthStatus}`,
+        `Device/Platform: ${payload.shortPlatform}`
+      ].join('\n');
+
+      const html = `
+        <div class="space-y-1">
+          <p>To,</p>
+          <p>The Officer Commanding,</p>
+          <p>A/171 Bn, CRPF,</p>
+          <p>Luangkao, Tamenglong (Manipur)</p>
+        </div>
+        <p class="pt-1"><strong>Through:</strong> Proper Channel</p>
+        <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysEngText)}</p>
+        <div class="pt-2 space-y-2.5">
+          <p>R/Sir,</p>
+          <p>With most humble and respectfully , I force no <strong>${escapeHtml(forceNoText)}</strong> Rank <strong>${escapeHtml(rankText)}</strong> Name <strong>${escapeHtml(nameText)}</strong> of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent <strong>${escapeHtml(purposeText)}</strong> I wish to avail <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''}.</p>
+          <p>Keeping in view of above, kindly consider my request and grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
+        </div>
+        <div class="pt-5">
+          <p>Yours faithfully,</p>
+          ${payload.signatureDataUrl
+            ? `<div class="mt-3 mb-1"><img src="${payload.signatureDataUrl}" alt="Signature of Applicant" class="h-14 max-w-[180px] object-contain"></div>`
+            : `<p class="mt-7 mb-1 text-slate-700">(Signature of Applicant)</p>`}
+          <div class="mt-2 space-y-0.5">
+            <p><strong>Name:</strong> ${escapeHtml(nameText)}</p>
+            <p><strong>Rank:</strong> ${escapeHtml(rankText)}</p>
+            <p><strong>Force No.:</strong> ${escapeHtml(forceNoText)}</p>
+            <p><strong>Unit:</strong> A/171 Bn, CRPF</p>
+            <p><strong>Date:</strong> ${escapeHtml(payload.todayStr)}</p>
+          </div>
+        </div>
+        <div class="pt-6 mt-6 text-[11px] text-slate-600 space-y-0.5">
+          <p><strong>Digital Authentication Details:</strong></p>
+          <p>Ref ID: ${escapeHtml(payload.docRefId)} | Signature: ${escapeHtml(payload.sigAuthStatus)}</p>
+          <p>IP Address: <span id="authIpValue">${escapeHtml(payload.ipAddress)}</span> | Timestamp: ${escapeHtml(payload.generatedAtStr)} IST</p>
+          <p>Platform: ${escapeHtml(payload.shortPlatform)} | Portal: A/171 Bn LEAVE 2027</p>
+        </div>
+      `;
+
+      const pdfLines = [
+        "To,", "The Officer Commanding,", "A/171 Bn, CRPF,", "Luangkao, Tamenglong (Manipur)", "",
+        "Through: Proper Channel", "", `Subject: Application for grant of ${daysEngText}`, "",
+        "R/Sir,", engPara1Plain, "", engPara2Plain, "", "Yours faithfully,", "",
+        payload.signatureDataUrl ? "[Signature Attached]" : "(Signature of Applicant)", "",
+        `Name: ${nameText}`, `Rank: ${rankText}`, `Force No.: ${forceNoText}`,
+        `Unit: A/171 Bn, CRPF`, `Date: ${payload.todayStr}`, "",
+        "--- Digital Authentication Footer ---", `Language Version: English`,
+        `Ref ID: ${payload.docRefId}`, `IP Address: ${payload.ipAddress}`,
+        `Generated On: ${payload.generatedAtStr} IST`, `Signature Status: ${payload.sigAuthStatus}`,
+        `Device/Platform: ${payload.shortPlatform}`
+      ];
+
+      return { isHindi: false, plainText, html, pdfLines, fileName: `Leave_Application_English_${payload.safeNameSlug}_2027.pdf` };
+    }
+
+    function renderGeneratedApplicationSection() {
+      const container = document.getElementById('generatedAppWrapper');
+      if (!container || !latestAppPayload) return;
+
+      const content = buildApplicationContent(latestAppPayload);
+      lastApplicationPlainText = content.plainText;
+      lastPdfFileName = content.fileName;
+      const isHindi = latestAppPayload.lang === 'hi';
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-bold">
+            <button type="button" onclick="setAppLanguageFromCard('en')"
+                    class="px-2.5 py-1 rounded-md transition ${!isHindi ? 'bg-blue-900 text-white' : 'text-slate-700'}">
+              English
+            </button>
+            <button type="button" onclick="setAppLanguageFromCard('hi')"
+                    class="px-2.5 py-1 rounded-md transition ${isHindi ? 'bg-blue-900 text-white' : 'text-slate-700'}">
+              हिन्दी (मंगल)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyApplicationText()"
+                    class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1.5 rounded-lg">
+              Copy Text
+            </button>
+            <button type="button" id="sharePdfBtn" onclick="shareApplicationAsPdfWhatsApp()"
+                    class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg">
+              Share PDF on WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <div id="applicationPaper" class="text-sm text-slate-900 leading-relaxed bg-white">
+          ${content.html}
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-200 space-y-2">
+          <button type="button" id="submitChannelBtn" onclick="submitThroughProperChannel()"
+                  class="w-full py-3 px-4 bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition">
+            SUBMIT THROUGH PROPER CHANNEL (CLERK -&gt; OC)
+          </button>
+          <p id="channelSubmitStatus" class="hidden text-xs font-bold p-2.5 rounded-lg"></p>
+        </div>
+      `;
+    }
+
+    function calc() {
+      clearError();
+      try {
+        const forceNo = (document.getElementById('forceNo')?.value || '').trim();
+        const rank = document.getElementById('rank')?.value || '';
+        const personName = (document.getElementById('personName')?.value || '').trim();
+        const purpose = (document.getElementById('purpose')?.value || '').trim();
+        const appLang = document.getElementById('appLang')?.value || 'en';
+        const type = document.getElementById('type')?.value || 'CL';
+        const startStr = document.getElementById('start')?.value || '';
+        const applied = parseInt(document.getElementById('days')?.value, 10);
+        const jt = parseInt(document.getElementById('jt')?.value, 10) || 0;
+        const rhUsed = parseInt(document.getElementById('rhUsed')?.value, 10) || 0;
+
+        if (forceNo && !/^\d{9}$/.test(forceNo)) {
+          showError('Force No poora 9 digits ka hona chahiye (e.g. 041712298)!');
+          return;
+        }
+        const requestedStart = parseLocalDate(startStr);
+        if (!requestedStart || isNaN(requestedStart.getTime())) {
+          showError('Kripya sahi Leave Start Date chunein!');
+          return;
+        }
+        if (isNaN(applied) || applied < 1) {
+          showError('Total Days kam se kam 1 din hona chahiye!');
+          return;
+        }
+        if (type === 'CL' && applied > 15) {
+          showError('CL 15 din se zyada nahi ho sakti!');
+          return;
+        }
+        if (type === 'EL' && applied > 60) {
+          showError('EL 60 din se zyada nahi ho sakti!');
+          return;
+        }
+
+        let rhLeft = Math.max(0, 2 - rhUsed);
+        let rhCount = 0;
+        let permItems = [];
+
+        function getHolInfo(dateObj) {
+          const yr = dateObj.getFullYear();
+          const cal = HOLIDAY_DATA[yr] || HOLIDAY_DATA[2027];
+          const dStr = iso(dateObj);
+          return {
+            isSun: dateObj.getDay() === 0,
+            isGH: cal.GH.includes(dStr),
+            ghName: cal.GHNames[dStr] || '',
+            isRH: cal.RH.includes(dStr),
+            rhName: cal.RHNames[dStr] || ''
+          };
+        }
+
+        let prevCursor = new Date(requestedStart);
+        prevCursor.setDate(prevCursor.getDate() - 1);
+        let prefixTemp = [];
+
+        while (true) {
+          const info = getHolInfo(prevCursor);
+          if (info.isSun) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'SUN', label: 'Sunday' });
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else if (info.isGH) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'GH', label: `GH (${info.ghName})` });
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else if (info.isRH && rhLeft > 0) {
+            prefixTemp.unshift({ dateObj: new Date(prevCursor), dateStr: dmy(prevCursor), kind: 'RH', label: `RH (${info.rhName})` });
+            rhLeft--; rhCount++;
+            prevCursor.setDate(prevCursor.getDate() - 1);
+          } else break;
+        }
+        const prefixDaysCount = prefixTemp.length;
+        permItems.push(...prefixTemp);
+
+        let counted = 0;
+        let cur = new Date(requestedStart);
+        let end = new Date(requestedStart);
+
+        while (counted < applied) {
+          const info = getHolInfo(cur);
+          let isFree = false;
+          if (type === 'CL') {
+            if (info.isSun) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'SUN', label: 'Sunday' }); }
+            else if (info.isGH) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'GH', label: `GH (${info.ghName})` }); }
+            else if (info.isRH && rhLeft > 0) { isFree = true; permItems.push({ dateObj: new Date(cur), dateStr: dmy(cur), kind: 'RH', label: `RH (${info.rhName})` }); rhLeft--; rhCount++; }
+          }
+          if (!isFree) counted++;
+          end = new Date(cur);
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        let nxt = new Date(cur);
+        while (true) {
+          const info = getHolInfo(nxt);
+          if (info.isSun) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'SUN', label: 'Sunday' }); end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else if (info.isGH) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'GH', label: `GH (${info.ghName})` }); end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else if (info.isRH && rhLeft > 0) { permItems.push({ dateObj: new Date(nxt), dateStr: dmy(nxt), kind: 'RH', label: `RH (${info.rhName})` }); rhLeft--; rhCount++; end = new Date(nxt); nxt.setDate(nxt.getDate() + 1); }
+          else break;
+        }
+
+        let jtStart = null, jtEnd = null;
+        if (jt > 0) {
+          jtStart = new Date(end); jtStart.setDate(jtStart.getDate() + 1);
+          jtEnd = new Date(end); jtEnd.setDate(jtEnd.getDate() + jt);
+        }
+
+        const reporting = new Date(end);
+        reporting.setDate(reporting.getDate() + jt + 1);
+        const totalStay = Math.round((end - requestedStart) / 86400000) + 1 + prefixDaysCount + jt;
+
+        const joinedPerms = formatPermissibleSummary(permItems);
+        const permissionPart = joinedPerms ? ` with permission of ${joinedPerms}` : '';
+        const jtPart = jt > 0 ? ` + ${jt} ${jt === 1 ? 'day' : 'days'} JT (${dmy(jtStart)} to ${dmy(jtEnd)})` : '';
+        const leaveSummaryText = `${applied} ${applied === 1 ? 'day' : 'days'} ${type} wef-${dmy(requestedStart)} to ${dmy(end)}${permissionPart}${jtPart}. Reporting date-${dmy(reporting)} (FN). Total -${totalStay} Days.`;
+
+        let personRowsHtml = '';
+        let personShareLines = [];
+        if (forceNo) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Force No</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(forceNo)}</td></tr>`; personShareLines.push(`Force No: ${forceNo}`); }
+        if (rank) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Rank</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(rank)}</td></tr>`; personShareLines.push(`Rank: ${rank}`); }
+        if (personName) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Name</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(personName)}</td></tr>`; personShareLines.push(`Name: ${personName}`); }
+        if (purpose) { personRowsHtml += `<tr><td class="py-2 text-slate-600">Purpose of Leave</td><td class="py-2 text-right font-bold text-slate-900">${escapeHtml(purpose)}</td></tr>`; personShareLines.push(`Purpose: ${purpose}`); }
+
+        const nowObj = new Date();
+        const todayStr = dmy(nowObj);
+        const generatedAtStr = nowObj.toLocaleString('en-IN', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        });
+        const shortPlatform = (navigator && (navigator.platform || (navigator.userAgent || '').slice(0, 40))) || 'Web';
+        const docRefId = `A171-${nowObj.getFullYear()}${String(nowObj.getMonth()+1).padStart(2,'0')}${String(nowObj.getDate()).padStart(2,'0')}-${Math.floor(1000 + Math.random()*9000)}`;
+        const sigAuthStatus = drawnSignatureDataUrl ? "Digitally Drawn & Attached" : "Unsigned Draft";
+        const safeNameSlug = (personName || forceNo || 'Applicant').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+        latestAppPayload = {
+          lang: appLang, forceNo, rank, personName, purpose, type, applied,
+          wefDateStr: dmy(requestedStart), joinedPerms, todayStr, generatedAtStr,
+          shortPlatform, docRefId, sigAuthStatus, ipAddress: clientIpAddress,
+          signatureDataUrl: drawnSignatureDataUrl, safeNameSlug,
+          leaveSummaryText
+        };
+
+        lastReportText = [
+          `*A/171 Bn LEAVE 2027 - REPORT*`,
+          ...personShareLines,
+          `*Leave Summary:* ${leaveSummaryText}`,
+          `IP: ${clientIpAddress} | Ref: ${docRefId}`
+        ].join('\n');
+
+        const resEl = document.getElementById('res');
+        if (!resEl) return;
+        resEl.classList.remove('hidden');
+        resEl.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between border-b border-blue-200 pb-2.5 mb-3">
+                <h2 class="text-base font-extrabold text-indigo-900 tracking-wide">COMPLETE LEAVE REPORT</h2>
+                <span class="text-[11px] font-bold bg-blue-900 text-white px-2.5 py-0.5 rounded-full">A/171 Bn LEAVE 2027</span>
+              </div>
+              <table class="w-full text-sm">
+                <tbody class="divide-y divide-blue-100">
+                  ${personRowsHtml}
+                  <tr><td class="py-2 text-slate-600">Leave Type</td><td class="py-2 text-right font-bold text-slate-900">${type} - ${applied} Days</td></tr>
+                  <tr><td class="py-2 text-slate-600">Leave Start (w.e.f.)</td><td class="py-2 text-right font-bold text-slate-900">${fmt(requestedStart)}</td></tr>
+                  <tr><td class="py-2 text-slate-600">Leave End</td><td class="py-2 text-right font-bold text-slate-900">${fmt(end)}</td></tr>
+                  <tr><td class="py-2 text-slate-600">Permissible Holidays</td><td class="py-2 text-right font-bold text-emerald-700">${permItems.length} Din</td></tr>
+                  <tr><td class="py-2 text-slate-600">RH Use Hue</td><td class="py-2 text-right font-bold text-slate-900">${rhCount} / Bache: ${rhLeft}</td></tr>
+                  <tr><td class="py-2 text-slate-600">JT - Wapasi</td><td class="py-2 text-right font-bold text-slate-900">${jt > 0 ? `${fmt(jtStart)} se ${fmt(jtEnd)} (${jt} Din)` : 'No JT'}</td></tr>
+                  <tr class="bg-red-50/80">
+                    <td class="py-2.5 px-2 font-extrabold text-red-800 rounded-l-lg">REPORTING DATE</td>
+                    <td class="py-2.5 px-2 text-right font-extrabold text-red-700 rounded-r-lg">${fmt(reporting)}<span class="block text-[11px] font-semibold text-red-600">FN me - 1200 Hrs tak</span></td>
+                  </tr>
+                  <tr><td class="py-2 text-slate-600">Total Ghar Par</td><td class="py-2 text-right font-extrabold text-indigo-900">${totalStay} Din</td></tr>
+                </tbody>
+              </table>
+              <div class="mt-3 pt-3 border-t border-blue-200">
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">LEAVE SUMMARY:</p>
+                <div class="text-xs font-semibold text-slate-800 leading-relaxed bg-white rounded-xl p-3 border border-blue-100">${escapeHtml(leaveSummaryText)}</div>
+              </div>
+              <div class="mt-4">
+                <button type="button" onclick="shareWhatsApp()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition">WhatsApp Share Summary</button>
+              </div>
+            </div>
+            <div id="generatedAppWrapper" class="bg-white rounded-2xl p-5 sm:p-7"></div>
+          </div>
+        `;
+
+        renderGeneratedApplicationSection();
+        resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
+          fetch(GOOGLE_SHEET_WEBHOOK, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "logCalculation",
+              forceNo: forceNo,
+              rank: rank,
+              name: personName,
+              typeOfLeave: type,
+              noOfDays: applied,
+              purpose: purpose,
+              leaveSummary: leaveSummaryText,
+              ipAddress: clientIpAddress,
+              signature: drawnSignatureDataUrl ? "Drawn" : "Not Signed"
+            })
+          }).catch(() => {});
+        }
+      } catch (err) {
+        showError('Calculation / Application generate karne mein error aaya: ' + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    function submitThroughProperChannel() {
+      if (!latestAppPayload) {
+        alert("Pehle leave calculate karke application generate karein.");
+        return;
+      }
+      if (!latestAppPayload.forceNo || !/^\d{9}$/.test(latestAppPayload.forceNo) || !latestAppPayload.personName || !latestAppPayload.rank) {
+        alert("Proper channel mein submit karne ke liye 9-digit Force No, Rank aur Name bharna zaroori hai.");
+        return;
+      }
+
+      const btn = document.getElementById('submitChannelBtn');
+      const statusEl = document.getElementById('channelSubmitStatus');
+      if (btn) { btn.disabled = true; btn.textContent = "Submitting to Office Clerk..."; }
+
+      const content = buildApplicationContent(latestAppPayload);
+      const appId = "A171-" + Date.now().toString().slice(-6);
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "submitApplication",
+          appId: appId,
+          forceNo: latestAppPayload.forceNo,
+          rank: latestAppPayload.rank,
+          name: latestAppPayload.personName,
+          typeOfLeave: latestAppPayload.type,
+          noOfDays: latestAppPayload.applied,
+          purpose: latestAppPayload.purpose,
+          leaveSummary: latestAppPayload.leaveSummaryText,
+          ipAddress: latestAppPayload.ipAddress,
+          signatureStatus: latestAppPayload.sigAuthStatus,
+          language: latestAppPayload.lang,
+          applicationText: content.plainText,
+          refId: latestAppPayload.docRefId
+        })
+      })
+      .then(() => {
+        if (statusEl) {
+          statusEl.className = "text-xs font-bold p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200";
+          statusEl.textContent = `Submitted! App ID: ${appId} — Ab yeh application Office Clerk ke paas pending hai.`;
+          statusEl.classList.remove('hidden');
+        }
+        const trackInput = document.getElementById('trackForceNoInput');
+        if (trackInput) trackInput.value = latestAppPayload.forceNo;
+      })
+      .catch(() => {
+        if (statusEl) {
+          statusEl.className = "text-xs font-bold p-2.5 rounded-lg bg-red-50 text-red-800 border border-red-200";
+          statusEl.textContent = "Submit karte waqt network error aaya. Kripya dobara try karein.";
+          statusEl.classList.remove('hidden');
+        }
+      })
+      .finally(() => {
+        if (btn) { btn.disabled = false; btn.textContent = "SUBMIT THROUGH PROPER CHANNEL (CLERK -> OC)"; }
+      });
+    }
+
+    function trackApplicationStatus() {
+      const fNo = (document.getElementById('trackForceNoInput')?.value || '').trim();
+      const outEl = document.getElementById('trackStatusResult');
+      if (!fNo || !outEl) return;
+
+      outEl.classList.remove('hidden');
+      outEl.innerHTML = `<span class="text-slate-500 font-semibold">Checking status...</span>`;
+
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=ALL&forceNo=${encodeURIComponent(fNo)}`)
+        .then(r => r.json())
+        .then(res => {
+          if (!res || res.status !== "success" || !Array.isArray(res.applications) || res.applications.length === 0) {
+            outEl.innerHTML = `<span class="text-slate-600 font-semibold">Is Force No (${escapeHtml(fNo)}) ke liye koi submitted application nahi mili.</span>`;
+            return;
+          }
+
+          outEl.innerHTML = res.applications.slice(0, 3).map(app => `
+            <div class="border-b border-slate-100 last:border-b-0 pb-1.5 last:pb-0">
+              <div class="flex items-center justify-between font-bold text-slate-900">
+                <span>${escapeHtml(app.appId)} (${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)}d)</span>
+                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px]">${escapeHtml(app.status)}</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-0.5">
+                Clerk: ${escapeHtml(app.clerkRemark || '-')} | Sec Cmdr: ${escapeHtml(app.secCmdrRemark || '-')} | Plt Cmdr: ${escapeHtml(app.pltCmdrRemark || '-')} | ASI/Adj: ${escapeHtml(app.asiAdjRemark || '-')} | OC: ${escapeHtml(app.ocRemark || '-')}
+              </p>
+            </div>
+          `).join('');
+        })
+        .catch(() => {
+          outEl.innerHTML = `<span class="text-red-600 font-semibold">Status fetch nahi ho paaya. Apps Script GET access check karein.</span>`;
+        });
+    }
+
+    function unlockAdminMapping() {
+      const pinVal = (document.getElementById('adminPinInput')?.value || '').trim();
+      const errEl = document.getElementById('adminAuthError');
+      if (pinVal === ADMIN_ACCESS_PIN) {
+        if (errEl) errEl.classList.add('hidden');
+        document.getElementById('adminLockBox').classList.add('hidden');
+        document.getElementById('adminMappingEditor').classList.remove('hidden');
+        renderMappingFormRows();
+      } else if (errEl) {
+        errEl.textContent = "Galat Admin PIN!";
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function renderMappingFormRows() {
+      const container = document.getElementById('mappingRowsContainer');
+      if (!container) return;
+
+      container.innerHTML = WORKFLOW_ROLES.map((item, idx) => {
+        const existing = approverMappings.find(m => m.role === item.role) || {
+          role: item.role, forceNo: "", rank: "", name: "", pin: "", active: "YES"
+        };
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-950">${idx + 1}. ${item.label}</span>
+              <span class="text-[10px] font-bold text-slate-500">Forwards to: ${item.nextLabel}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="map_force_${item.role}" value="${escapeHtml(existing.forceNo)}" maxlength="9" placeholder="Force No (9 digits)"
+                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+              <input type="text" id="map_rank_${item.role}" value="${escapeHtml(existing.rank)}" placeholder="Rank (e.g. SI/GD)"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="map_name_${item.role}" value="${escapeHtml(existing.name)}" placeholder="Full Name"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+              <input type="text" id="map_pin_${item.role}" value="${escapeHtml(existing.pin)}" placeholder="Login PIN"
+                     class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function collectMappingsFromUi() {
+      return WORKFLOW_ROLES.map(item => ({
+        role: item.role,
+        forceNo: (document.getElementById(`map_force_${item.role}`)?.value || '').trim(),
+        rank: (document.getElementById(`map_rank_${item.role}`)?.value || '').trim(),
+        name: (document.getElementById(`map_name_${item.role}`)?.value || '').trim(),
+        pin: (document.getElementById(`map_pin_${item.role}`)?.value || '').trim(),
+        active: "YES"
+      }));
+    }
+
+    function saveApproverMappings() {
+      approverMappings = collectMappingsFromUi();
+      safeStorageSet('a171_approver_maps_2027', JSON.stringify(approverMappings));
+
+      const btn = document.getElementById('saveMappingBtn');
+      const toast = document.getElementById('saveMappingToast');
+      if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "saveApprovers",
+          approvers: approverMappings
+        })
+      })
+      .then(() => {
+        if (toast) {
+          toast.textContent = "Mappings saved locally & sent to Google Sheet (Approvers tab)!";
+          toast.classList.remove('hidden');
+        }
+      })
+      .finally(() => {
+        if (btn) { btn.disabled = false; btn.textContent = "SAVE ALL MAPPINGS TO GOOGLE SHEET"; }
+      });
+    }
+
+    function loadApproversFromSheet() {
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getApprovers`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === "success" && Array.isArray(res.approvers) && res.approvers.length > 0) {
+            approverMappings = res.approvers;
+            safeStorageSet('a171_approver_maps_2027', JSON.stringify(approverMappings));
+            renderMappingFormRows();
+          }
+        })
+        .catch(() => {});
+    }
+
+    function loginAuthorityDesk() {
+      const selectedRole = document.getElementById('deskRoleSelect')?.value || 'OFFICE_CLERK';
+      const enteredForceNo = (document.getElementById('deskForceNoInput')?.value || '').trim();
+      const enteredPin = (document.getElementById('deskPinInput')?.value || '').trim();
+      const msgEl = document.getElementById('deskAuthMessage');
+      const badgeEl = document.getElementById('deskSessionBadge');
+
+      if (!enteredForceNo || !enteredPin) {
+        if (msgEl) { msgEl.textContent = "Force No aur PIN dono daalein."; msgEl.className = "text-xs font-bold text-red-600"; }
+        return;
+      }
+
+      if (selectedRole === "OC") {
+        if (enteredPin === ADMIN_ACCESS_PIN) {
+          activeDeskSession = { role: "OC", forceNo: enteredForceNo, rank: "OC", name: "Officer Commanding" };
+        } else {
+          if (msgEl) { msgEl.textContent = "OC login ke liye Admin PIN daalein."; msgEl.className = "text-xs font-bold text-red-600"; }
+          return;
+        }
+      } else {
+        const matched = approverMappings.find(
+          m => m.role === selectedRole && String(m.forceNo).trim() === enteredForceNo && String(m.pin).trim() === enteredPin
+        );
+        if (!matched) {
+          if (msgEl) { msgEl.textContent = "Force No ya PIN is designation ke liye mapped nahi hai."; msgEl.className = "text-xs font-bold text-red-600"; }
+          return;
+        }
+        activeDeskSession = {
+          role: matched.role,
+          forceNo: matched.forceNo,
+          rank: matched.rank,
+          name: matched.name
+        };
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = `${STAGE_LABELS[activeDeskSession.role]} (${activeDeskSession.forceNo})`;
+        badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      }
+      if (msgEl) {
+        msgEl.textContent = `Logged in as ${activeDeskSession.rank || ''} ${activeDeskSession.name || STAGE_LABELS[activeDeskSession.role]}`;
+        msgEl.className = "text-xs font-bold text-emerald-700";
+      }
+
+      loadAuthorityQueue(activeDeskSession.role);
+    }
+
+    function logoutAuthorityDesk() {
+      activeDeskSession = null;
+      const badgeEl = document.getElementById('deskSessionBadge');
+      const msgEl = document.getElementById('deskAuthMessage');
+      const queueEl = document.getElementById('deskQueueContainer');
+      if (badgeEl) { badgeEl.textContent = "Logged Out"; badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"; }
+      if (msgEl) { msgEl.textContent = ""; }
+      if (queueEl) { queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Logged out.</p>`; }
+    }
+
+    function loadAuthorityQueue(stage) {
+      const queueEl = document.getElementById('deskQueueContainer');
+      if (!queueEl) return;
+      queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Loading pending applications...</p>`;
+
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=${encodeURIComponent(stage)}`)
+        .then(r => r.json())
+        .then(res => {
+          if (!res || res.status !== "success" || !Array.isArray(res.applications) || res.applications.length === 0) {
+            queueEl.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-xs font-semibold text-slate-600">Is stage (${escapeHtml(STAGE_LABELS[stage] || stage)}) par koi pending application nahi hai.</div>`;
+            return;
+          }
+
+          queueEl.innerHTML = res.applications.map(app => {
+            const safeId = escapeHtml(app.appId);
+            const isFinalStage = (stage === "OC");
+            const primaryBtnLabel = isFinalStage ? "Sanction Leave" : "Add Remark & Forward";
+            const sigObj = deskSignatureMap[app.appId] || { signed: false, dataUrl: "" };
+
+            return `
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-indigo-950">${safeId}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${escapeHtml(app.status)}</span>
+                </div>
+                <div class="text-xs text-slate-800 space-y-0.5">
+                  <p><strong>Applicant:</strong> ${escapeHtml(app.forceNo)} | ${escapeHtml(app.rank)} | ${escapeHtml(app.name)}</p>
+                  <p><strong>Leave:</strong> ${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)} Days | <strong>Purpose:</strong> ${escapeHtml(app.purpose)}</p>
+                  <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(app.leaveSummary)}</p>
+                </div>
+                <div class="text-[11px] text-slate-600 space-y-0.5">
+                  ${app.clerkRemark ? `<p><strong>Clerk Remark:</strong> ${escapeHtml(app.clerkRemark)}</p>` : ''}
+                  ${app.secCmdrRemark ? `<p><strong>Section Cmdr Remark:</strong> ${escapeHtml(app.secCmdrRemark)}</p>` : ''}
+                  ${app.pltCmdrRemark ? `<p><strong>Platoon Cmdr Remark:</strong> ${escapeHtml(app.pltCmdrRemark)}</p>` : ''}
+                  ${app.asiAdjRemark ? `<p><strong>ASI/Adjutant Remark:</strong> ${escapeHtml(app.asiAdjRemark)}</p>` : ''}
+                </div>
+
+                <input type="text" id="remark_${safeId}" placeholder="Apna remark / recommendation likhein..."
+                       class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 outline-none">
+
+                <div class="pt-1 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <label class="block text-[11px] font-bold text-slate-700 uppercase">Draw Authority Signature</label>
+                    <button type="button" onclick="clearDeskSignature('${safeId}')"
+                            class="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-bold rounded transition">
+                      Clear Pad
+                    </button>
+                  </div>
+                  <div class="bg-white border-2 border-dashed border-slate-300 rounded-lg overflow-hidden">
+                    <canvas id="deskSigCanvas_${safeId}" width="360" height="95" class="w-full h-24 block cursor-crosshair bg-white"></canvas>
+                  </div>
+                  <div class="text-right text-[10px]">
+                    <span id="deskSigStatus_${safeId}" class="${sigObj.signed ? 'font-bold text-emerald-700' : 'font-semibold text-slate-500'}">
+                      ${sigObj.signed ? 'Signature drawn' : 'Not signed yet'}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="flex gap-2">
+                  <button type="button" onclick="decideStageApplication('${safeId}', 'FORWARD')"
+                          class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-lg transition">
+                    ${primaryBtnLabel}
+                  </button>
+                  <button type="button" onclick="decideStageApplication('${safeId}', 'REJECT')"
+                          class="py-2 px-3 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold rounded-lg transition">
+                    Reject
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          initDeskSignaturePads();
+        })
+        .catch(() => {
+          queueEl.innerHTML = `<p class="text-xs text-red-600 text-center py-4">Queue load karne mein error aaya.</p>`;
+        });
+    }
+
+    function decideStageApplication(appId, decision) {
+      if (!activeDeskSession) {
+        alert("Pehle login karein.");
+        return;
+      }
+      const remarkVal = (document.getElementById(`remark_${appId}`)?.value || '').trim();
+      if (!remarkVal) {
+        alert("Kripya remark / recommendation daalein.");
+        return;
+      }
+
+      const sigEntry = deskSignatureMap[appId] || { signed: false, dataUrl: "" };
+
+      fetch(GOOGLE_SHEET_WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "processStage",
+          appId: appId,
+          stage: activeDeskSession.role,
+          decision: decision,
+          remark: remarkVal,
+          actorInfo: `${activeDeskSession.rank || ''} ${activeDeskSession.name || ''} (${activeDeskSession.forceNo})`.trim(),
+          hasSignature: Boolean(sigEntry.signed),
+          signatureData: sigEntry.dataUrl || ""
+        })
+      })
+      .then(() => {
+        alert(decision === "REJECT" ? `Application ${appId} rejected.` : `Application ${appId} processed & forwarded!`);
+        setTimeout(() => loadAuthorityQueue(activeDeskSession.role), 800);
+      })
+      .catch(() => {
+        alert("Action process karte waqt error aaya.");
+      });
+    }
+
+    async function createHindiMangalPdfBlob(content) {
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("PDF libraries not loaded");
+      }
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const renderBox = document.getElementById('hindiPdfRenderBox');
+      renderBox.innerHTML = content.html;
+      const prevStyle = renderBox.getAttribute('style') || '';
+      renderBox.style.position = 'fixed';
+      renderBox.style.left = '0';
+      renderBox.style.top = '0';
+      renderBox.style.width = '794px';
+      renderBox.style.backgroundColor = '#ffffff';
+      renderBox.style.color = '#000000';
+      renderBox.style.opacity = '1';
+      renderBox.style.zIndex = '99999';
+
+      try {
+        const canvas = await html2canvas(renderBox, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+        const usableWidth = pdfWidth - margin * 2;
+        const imgHeight = (canvas.height * usableWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = margin;
+        pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+        heightLeft -= (pdfHeight - margin * 2);
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + margin;
+          pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+          heightLeft -= (pdfHeight - margin * 2);
+        }
+        return pdf.output('blob');
+      } finally {
+        renderBox.setAttribute('style', prevStyle);
+        renderBox.innerHTML = '';
+      }
+    }
+
+    function createEnglishVectorPdfBlob(content) {
+      if (!latestAppPayload || !window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("jsPDF not available");
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 48;
+      const maxWidth = pageWidth - marginX * 2;
+      let y = 54;
+      doc.setFont("times", "normal");
+      doc.setFontSize(11.5);
+      doc.setTextColor(0, 0, 0);
+
+      for (let i = 0; i < content.pdfLines.length; i++) {
+        const line = content.pdfLines[i];
+        if (line === "[Signature Attached]" && latestAppPayload.signatureDataUrl) {
+          if (y + 52 > pageHeight - 40) { doc.addPage(); y = 54; }
+          try { doc.addImage(latestAppPayload.signatureDataUrl, "PNG", marginX, y, 120, 42); y += 50; continue; } catch (imgErr) {}
+        }
+        const wrapped = doc.splitTextToSize(line || " ", maxWidth);
+        const lineHeight = line ? 16 : 9;
+        for (let j = 0; j < wrapped.length; j++) {
+          if (y + lineHeight > pageHeight - 40) { doc.addPage(); y = 54; }
+          doc.text(wrapped[j], marginX, y);
+          y += lineHeight;
+        }
+      }
+      return doc.output("blob");
+    }
+
+    async function shareApplicationAsPdfWhatsApp() {
+      if (!latestAppPayload) { alert("Pehle application generate karein."); return; }
+      const btn = document.getElementById('sharePdfBtn');
+      const origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Preparing PDF...'; }
+      try {
+        const content = buildApplicationContent(latestAppPayload);
+        const pdfBlob = content.isHindi ? await createHindiMangalPdfBlob(content) : createEnglishVectorPdfBlob(content);
+        const pdfFile = new File([pdfBlob], content.fileName, { type: "application/pdf" });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
+          await navigator.share({
+            title: "A/171 Bn LEAVE 2027 - Leave Application",
+            text: lastReportText || "Leave Application PDF - A/171 Bn CRPF",
+            files: [pdfFile]
+          });
+        } else {
+          const downloadUrl = URL.createObjectURL(pdfBlob);
+          const a = document.createElement("a");
+          a.href = downloadUrl;
+          a.download = content.fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
+          const waText = encodeURIComponent(`${lastReportText}\n\n(PDF downloaded: ${content.fileName})`);
+          window.open(`https://wa.me/?text=${waText}`, "_blank");
+        }
+      } catch (err) {
+        alert("PDF share karte waqt dikkat aayi. Kripya dobara try karein.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText || "Share PDF on WhatsApp"; }
+      }
+    }
+
+    function copyApplicationText() {
+      if (!lastApplicationPlainText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastApplicationPlainText).then(() => alert('Leave Application text copied!')).catch(() => {});
+      }
+    }
+
+    function shareWhatsApp() {
+      if (!lastReportText) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(lastReportText)}`, '_blank');
+    }
+  </script>
+</body>
+</html>
