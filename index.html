@@ -208,11 +208,11 @@
       </div>
 
       <div>
-        <label for="rhUsed" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">RH kitna Hai? (2027)</label>
+        <label for="rhUsed" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Pehle Se Kitne RH Use Ho Chuke Hai? (2027)</label>
         <select id="rhUsed" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 outline-none">
-          <option value="0">2 RH Bache Hai</option>
-          <option value="1">1 RH Bacha Hai</option>
-          <option value="2">RH nahi Hai</option>
+          <option value="0">0 (2 RH Bache Hai)</option>
+          <option value="1">1 RH (1 RH Bacha Hai)</option>
+          <option value="2">2 - Ab RH bacha nahi hai</option>
         </select>
       </div>
 
@@ -239,7 +239,7 @@
   <div id="hindiPdfRenderBox" class="hindi-mangal" aria-hidden="true"></div>
 
   <script>
-    const GOOGLE_SHEET_WEBHOOK = "";
+    const GOOGLE_SHEET_WEBHOOK = "https://script.google.com/macros/s/AKfycbxJ0H05jZFubwf9j6gru2JaKSf882Z9fePBqU5VqyT3Nlgy9AJJ1HoL8sD25Z9qnKwG2A/exec";
 
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
@@ -470,7 +470,7 @@
       reader.readAsDataURL(file);
     }
 
-    // Synced with 171 Bn CRPF Dibrugarh, Assam Calendar - 2027 (All Green-Marked Dates = RH)
+    // Synced with Annexure-I (GH) & Annexure-II (RH) for Central Government Offices in Assam - 2027
     const HOLIDAY_DATA = {
       2027: {
         GH: [
@@ -480,17 +480,20 @@
           "2027-03-26",
           "2027-04-15",
           "2027-04-19",
+          "2027-05-17",
+          "2027-05-20",
+          "2027-06-16",
           "2027-08-15",
           "2027-10-02",
           "2027-10-08",
           "2027-10-09",
           "2027-10-29",
+          "2027-11-14",
           "2027-12-25"
         ],
         RH: [
           "2027-01-01",
           "2027-01-15",
-          "2027-02-04",
           "2027-02-11",
           "2027-02-19",
           "2027-02-20",
@@ -499,75 +502,68 @@
           "2027-03-06",
           "2027-03-22",
           "2027-03-23",
+          "2027-03-28",
           "2027-04-07",
           "2027-04-14",
-          "2027-05-10",
-          "2027-05-17",
-          "2027-05-20",
-          "2027-06-16",
+          "2027-05-09",
           "2027-07-05",
+          "2027-08-15",
           "2027-08-17",
           "2027-09-04",
-          "2027-09-13",
-          "2027-10-01",
+          "2027-09-12",
           "2027-10-06",
           "2027-10-07",
+          "2027-10-15",
           "2027-10-18",
           "2027-10-28",
           "2027-10-30",
-          "2027-11-04",
-          "2027-11-14",
-          "2027-11-24",
-          "2027-12-12",
-          "2027-12-24"
+          "2027-10-31"
         ],
         GHNames: {
-          "2027-01-14": "Makar Sankranti",
+          "2027-01-14": "Makar Sankranti / Magh Bihu",
           "2027-01-26": "Republic Day",
-          "2027-03-10": "Id-ul-Fitar",
+          "2027-03-10": "Id-ul-Fitr",
           "2027-03-26": "Good Friday",
-          "2027-04-15": "Bohag Bihu",
+          "2027-04-15": "Ram Navami / Bohag Bihu",
           "2027-04-19": "Mahavir Jayanti",
-          "2027-08-15": "Independence Day",
-          "2027-10-02": "Gandhi Jayanti",
+          "2027-05-17": "Id-ul-Jaha (Bakrid)",
+          "2027-05-20": "Budha Purnima",
+          "2027-06-16": "Muharram",
+          "2027-08-15": "Independence Day / Milad-un-Nabi",
+          "2027-10-02": "Mahatma Gandhi's Birthday",
           "2027-10-08": "Dussehra (Mahanavami)",
           "2027-10-09": "Dussehra (Vijaya Dashami)",
-          "2027-10-29": "Diwali",
+          "2027-10-29": "Diwali (Deepavali)",
+          "2027-11-14": "Guru Nanak's Birthday",
           "2027-12-25": "Christmas Day"
         },
         RHNames: {
-          "2027-01-01": "New Year",
-          "2027-01-15": "RH",
-          "2027-02-04": "RH",
-          "2027-02-11": "RH",
-          "2027-02-19": "RH",
-          "2027-02-20": "RH",
-          "2027-03-02": "RH",
-          "2027-03-05": "RH",
-          "2027-03-06": "RH",
-          "2027-03-22": "RH",
-          "2027-03-23": "RH",
-          "2027-04-07": "RH",
-          "2027-04-14": "RH",
-          "2027-05-10": "RH",
-          "2027-05-17": "Id-ul-Zuha",
-          "2027-05-20": "Budh Purnima",
-          "2027-06-16": "Moharram",
-          "2027-07-05": "RH",
-          "2027-08-17": "RH",
-          "2027-09-04": "RH",
-          "2027-09-13": "RH",
-          "2027-10-01": "RH",
-          "2027-10-06": "RH",
-          "2027-10-07": "RH",
-          "2027-10-18": "RH",
-          "2027-10-28": "RH",
-          "2027-10-30": "RH",
-          "2027-11-04": "RH",
-          "2027-11-14": "Guru Nanak Jayanti",
-          "2027-11-24": "RH",
-          "2027-12-12": "RH",
-          "2027-12-24": "RH"
+          "2027-01-01": "New Year's Day",
+          "2027-01-15": "Pongal / Guru Gobind Singh's Birthday",
+          "2027-02-11": "Sri Panchami / Basant Panchami",
+          "2027-02-19": "Shiva ji Jayanti",
+          "2027-02-20": "Guru Ravi Das's Birthday",
+          "2027-03-02": "Swami Dayananda Saraswati's Birthday",
+          "2027-03-05": "Jamat-Ul-Vida",
+          "2027-03-06": "Maha Shivratri",
+          "2027-03-22": "Holika Dahan / Dol yatra",
+          "2027-03-23": "Holi",
+          "2027-03-28": "Easter Sunday",
+          "2027-04-07": "Chaitra Sukladi / Gudi Padava / Ugadi / Cheti Chand / 1st Navratra",
+          "2027-04-14": "Vaisakhi / Vishu / Meshadi",
+          "2027-05-09": "Guru Rabindranath Tagore's Birthday",
+          "2027-07-05": "Rath Yatra",
+          "2027-08-15": "Parsi New Year's Day / Navroz",
+          "2027-08-17": "Raksha Bandhan",
+          "2027-09-04": "Ganesh Chaturthi / Vinayak Chaturthi",
+          "2027-09-12": "Onam or Thiru Onam Day",
+          "2027-10-06": "Dussehra (Saptami)",
+          "2027-10-07": "Dussehra (Mahashtami)",
+          "2027-10-15": "Maharishi Valmiki's Birthday",
+          "2027-10-18": "Karaka Chaturthi / Karwa Chouth",
+          "2027-10-28": "Naraka Chaturdasi",
+          "2027-10-30": "Govardhan Puja",
+          "2027-10-31": "Bhai Duj"
         }
       }
     };
@@ -801,7 +797,7 @@
       }
 
       const permEng = permText ? ` with permission of ${permText}` : '';
-      const engPara1Plain = `With most humble and respectfully , I force no${forceNoText} Rank${rankText}Name ${nameText}of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent ${purposeText} I wish to avail ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng}.`;
+      const engPara1Plain = `With most humble and respectfully , I force no ${forceNoText} Rank ${rankText} Name ${nameText} of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent ${purposeText} I wish to avail ${daysEngText} w.e.f. ${payload.wefDateStr}${permEng}.`;
       const engPara2Plain = `Keeping in view of above, kindly consider my request and grant me ${daysEngText} as requested above. For this act of your kindness I shall remain grateful to you.`;
 
       const plainText = [
@@ -848,7 +844,7 @@
         <p class="pt-2"><strong>Subject:</strong> Application for grant of ${escapeHtml(daysEngText)}</p>
         <div class="pt-2 space-y-2.5">
           <p>R/Sir,</p>
-          <p>With most humble and respectfully , I force no<strong> ${escapeHtml(forceNoText)}</strong> Rank<strong> ${escapeHtml(rankText)}</strong> Name<strong> ${escapeHtml(nameText)}</strong> of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent <strong>${escapeHtml(purposeText)}</strong> I wish to avail <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''}.</p>
+          <p>With most humble and respectfully , I force no <strong>${escapeHtml(forceNoText)}</strong> Rank <strong>${escapeHtml(rankText)}</strong> Name <strong>${escapeHtml(nameText)}</strong> of A/171 BN CRPF at Luangkao, Tamenglong, Manipur would like to state that owing to some urgent <strong>${escapeHtml(purposeText)}</strong> I wish to avail <strong>${escapeHtml(daysEngText)}</strong> w.e.f. <strong>${escapeHtml(payload.wefDateStr)}</strong>${permText ? ` with permission of <strong>${escapeHtml(permText)}</strong>` : ''}.</p>
           <p>Keeping in view of above, kindly consider my request and grant me <strong>${escapeHtml(daysEngText)}</strong> as requested above. For this act of your kindness I shall remain grateful to you.</p>
         </div>
         <div class="pt-5">
@@ -1244,6 +1240,7 @@
         renderGeneratedApplicationSection();
         resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
+        // Send 10-column activity log to Google Sheet
         if (GOOGLE_SHEET_WEBHOOK && GOOGLE_SHEET_WEBHOOK.startsWith("https://")) {
           fetch(GOOGLE_SHEET_WEBHOOK, {
             method: "POST",
@@ -1253,21 +1250,12 @@
               forceNo: forceNo,
               rank: rank,
               name: personName,
+              typeOfLeave: type,
+              noOfDays: applied,
               purpose: purpose,
-              language: appLang,
-              type: type,
-              days: applied,
-              start: dmy(requestedStart),
-              end: dmy(end),
-              freeHolidays: permItems.length,
-              rhUsed: rhCount,
-              jt: jt,
-              reporting: dmy(reporting),
-              totalStay: totalStay,
-              summary: leaveSummaryText,
+              leaveSummary: leaveSummaryText,
               ipAddress: clientIpAddress,
-              refId: docRefId,
-              generatedAt: generatedAtStr
+              signature: drawnSignatureDataUrl ? "Drawn" : "Not Signed"
             })
           }).catch(() => {});
         }
