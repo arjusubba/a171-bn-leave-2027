@@ -241,7 +241,7 @@
 
         <!-- Track Submitted Application Box -->
         <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
-          <p class="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider">Track Proper Channel Status (By Force No)</p>
+          <p class="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider">Track Proper Channel Status &amp; Final Order PDF (By Force No)</p>
           <div class="flex gap-2">
             <input type="text" id="trackForceNoInput" inputmode="numeric" maxlength="9" placeholder="Enter Force No to check status"
                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
@@ -251,7 +251,7 @@
               Check Status
             </button>
           </div>
-          <div id="trackStatusResult" class="hidden text-xs text-slate-800 bg-white rounded-lg p-2.5 border border-amber-200 space-y-1.5"></div>
+          <div id="trackStatusResult" class="hidden text-xs text-slate-800 bg-white rounded-lg p-2.5 border border-amber-200 space-y-2"></div>
         </div>
       </div>
 
@@ -272,8 +272,8 @@
             <label for="deskRoleSelect" class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Designation / Stage</label>
             <select id="deskRoleSelect" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900">
               <option value="OFFICE_CLERK">1. Office Clerk</option>
-              <option value="SECTION_CMDR">2. Section Commander</option>
-              <option value="PLATOON_CMDR">3. Platoon Commander</option>
+              <option value="SECTION_CMDR">2. Section Commander (1/1 - 3/3)</option>
+              <option value="PLATOON_CMDR">3. Platoon Commander (1 - 3)</option>
               <option value="ASI_ADJUTANT">4. ASI / Adjutant</option>
               <option value="OC">5. Officer Commanding (Final)</option>
             </select>
@@ -308,13 +308,18 @@
       <div id="deskQueueContainer" class="space-y-3">
         <p class="text-xs text-slate-500 text-center py-4">Apne designation ke Force No aur PIN se login karke pending applications dekhein.</p>
       </div>
+
+      <div id="deskFinalizedSection" class="hidden space-y-2.5 pt-3 border-t border-slate-200">
+        <h3 class="text-xs font-extrabold text-indigo-950 uppercase tracking-wider">OC Final Orders (Approved / Rejected Copies)</h3>
+        <div id="deskFinalizedContainer" class="space-y-2.5"></div>
+      </div>
     </div>
 
     <!-- ==================== TAB 3: ADMIN MAPPING ==================== -->
     <div id="portalAdminView" class="hidden p-5 sm:p-6 space-y-4">
       <div id="adminLockBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
         <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Admin Access Required</h2>
-        <p class="text-xs text-slate-600">Office Clerk, Section Commander, Platoon Commander, aur ASI/Adjutant ki mapping karne ke liye Admin PIN daalein.</p>
+        <p class="text-xs text-slate-600">Office Clerk, Platoon Commanders (1-3), Section Commanders (1/1-3/3), ASI/Adjutant, aur Officer Commanding (OC) ki mapping karne ke liye Admin PIN daalein.</p>
         <div class="flex gap-2">
           <input type="password" id="adminPinInput" placeholder="Enter Admin PIN"
                  class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
@@ -328,7 +333,7 @@
 
       <div id="adminMappingEditor" class="hidden space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wide">Chain Mapping (Clerk -&gt; OC)</h2>
+          <h2 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wide">Chain Mapping (Clerk -&gt; Plt/Sec -&gt; OC)</h2>
           <button type="button" onclick="loadApproversFromSheet()"
                   class="text-[11px] font-bold text-blue-700 underline">Sync Sheet</button>
         </div>
@@ -361,30 +366,88 @@
     const ADMIN_ACCESS_PIN = "1712027";
 
     const WORKFLOW_ROLES = [
-      { role: "OFFICE_CLERK", label: "Office Clerk", nextLabel: "Section Commander" },
-      { role: "SECTION_CMDR", label: "Section Commander", nextLabel: "Platoon Commander" },
-      { role: "PLATOON_CMDR", label: "Platoon Commander", nextLabel: "ASI / Adjutant" },
-      { role: "ASI_ADJUTANT", label: "ASI / Adjutant", nextLabel: "Officer Commanding" }
+      { role: "OFFICE_CLERK", label: "Office Clerk", nextLabel: "Platoon / Section Commander" },
+      { role: "PLATOON_CMDR_1", label: "Platoon Commander 1", nextLabel: "ASI / Adjutant" },
+      { role: "PLATOON_CMDR_2", label: "Platoon Commander 2", nextLabel: "ASI / Adjutant" },
+      { role: "PLATOON_CMDR_3", label: "Platoon Commander 3", nextLabel: "ASI / Adjutant" },
+      { role: "SECTION_CMDR_1_1", label: "Section Commander 1/1", nextLabel: "Platoon Commander 1" },
+      { role: "SECTION_CMDR_1_2", label: "Section Commander 1/2", nextLabel: "Platoon Commander 1" },
+      { role: "SECTION_CMDR_1_3", label: "Section Commander 1/3", nextLabel: "Platoon Commander 1" },
+      { role: "SECTION_CMDR_2_1", label: "Section Commander 2/1", nextLabel: "Platoon Commander 2" },
+      { role: "SECTION_CMDR_2_2", label: "Section Commander 2/2", nextLabel: "Platoon Commander 2" },
+      { role: "SECTION_CMDR_2_3", label: "Section Commander 2/3", nextLabel: "Platoon Commander 2" },
+      { role: "SECTION_CMDR_3_1", label: "Section Commander 3/1", nextLabel: "Platoon Commander 3" },
+      { role: "SECTION_CMDR_3_2", label: "Section Commander 3/2", nextLabel: "Platoon Commander 3" },
+      { role: "SECTION_CMDR_3_3", label: "Section Commander 3/3", nextLabel: "Platoon Commander 3" },
+      { role: "ASI_ADJUTANT", label: "ASI / Adjutant", nextLabel: "Officer Commanding" },
+      { role: "OC", label: "Officer Commanding", nextLabel: "Final Sanction / Order" }
+    ];
+
+    const CLERK_SHARE_TARGETS = [
+      { value: "SECTION_CMDR_1_1", label: "Section Commander 1/1", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_1_2", label: "Section Commander 1/2", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_1_3", label: "Section Commander 1/3", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_2_1", label: "Section Commander 2/1", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_2_2", label: "Section Commander 2/2", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_2_3", label: "Section Commander 2/3", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_3_1", label: "Section Commander 3/1", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_3_2", label: "Section Commander 3/2", stage: "SECTION_CMDR" },
+      { value: "SECTION_CMDR_3_3", label: "Section Commander 3/3", stage: "SECTION_CMDR" },
+      { value: "PLATOON_CMDR_1", label: "Platoon Commander 1", stage: "PLATOON_CMDR" },
+      { value: "PLATOON_CMDR_2", label: "Platoon Commander 2", stage: "PLATOON_CMDR" },
+      { value: "PLATOON_CMDR_3", label: "Platoon Commander 3", stage: "PLATOON_CMDR" }
     ];
 
     const STAGE_LABELS = {
       OFFICE_CLERK: "Office Clerk",
       SECTION_CMDR: "Section Commander",
+      SECTION_CMDR_1_1: "Section Commander 1/1",
+      SECTION_CMDR_1_2: "Section Commander 1/2",
+      SECTION_CMDR_1_3: "Section Commander 1/3",
+      SECTION_CMDR_2_1: "Section Commander 2/1",
+      SECTION_CMDR_2_2: "Section Commander 2/2",
+      SECTION_CMDR_2_3: "Section Commander 2/3",
+      SECTION_CMDR_3_1: "Section Commander 3/1",
+      SECTION_CMDR_3_2: "Section Commander 3/2",
+      SECTION_CMDR_3_3: "Section Commander 3/3",
       PLATOON_CMDR: "Platoon Commander",
+      PLATOON_CMDR_1: "Platoon Commander 1",
+      PLATOON_CMDR_2: "Platoon Commander 2",
+      PLATOON_CMDR_3: "Platoon Commander 3",
       ASI_ADJUTANT: "ASI / Adjutant",
       OC: "Officer Commanding",
+      APPROVED: "Approved by OC",
+      REJECTED: "Rejected by OC",
       COMPLETED: "Completed"
     };
 
-    let approverMappings = [
-      { role: "OFFICE_CLERK", forceNo: "", rank: "HC/GD", name: "", pin: "1111", active: "YES" },
-      { role: "SECTION_CMDR", forceNo: "", rank: "SI/GD", name: "", pin: "2222", active: "YES" },
-      { role: "PLATOON_CMDR", forceNo: "", rank: "INSP/GD", name: "", pin: "3333", active: "YES" },
-      { role: "ASI_ADJUTANT", forceNo: "", rank: "ASI/GD", name: "", pin: "4444", active: "YES" }
-    ];
+    function normalizeStageBucket(roleOrStage) {
+      const s = String(roleOrStage || "").trim().toUpperCase();
+      if (s.startsWith("SECTION_CMDR")) return "SECTION_CMDR";
+      if (s.startsWith("PLATOON_CMDR")) return "PLATOON_CMDR";
+      return s;
+    }
+
+    function isFinalOrderApp(app) {
+      const st = String(app && app.status || "").trim().toUpperCase();
+      const cur = String(app && app.currentStage || "").trim().toUpperCase();
+      return st === "APPROVED" || st === "REJECTED" || st === "COMPLETED" || cur === "COMPLETED" || Boolean(app && app.ocRemark);
+    }
+
+    let approverMappings = WORKFLOW_ROLES.map((item, i) => ({
+      role: item.role,
+      forceNo: "",
+      rank: item.role.startsWith("PLATOON_CMDR") || item.role === "OC"
+        ? "INSP/GD"
+        : (item.role.startsWith("SECTION_CMDR") ? "SI/GD" : (item.role === "ASI_ADJUTANT" ? "ASI/GD" : "HC/GD")),
+      name: "",
+      pin: String(1000 + i + 1),
+      active: "YES"
+    }));
 
     let activeDeskSession = null;
     let deskSignatureMap = {};
+    let loadedApplicationsCache = {};
     let drawnSignatureDataUrl = "";
     let hasDrawnStroke = false;
     let sigCanvas = null;
@@ -404,6 +467,28 @@
     }
     function safeStorageRemove(key) {
       try { localStorage.removeItem(key); } catch (err) {}
+    }
+
+    function cacheFinalOrderMeta(appId, meta) {
+      try {
+        const raw = safeStorageGet("a171_final_orders_meta_2027");
+        const map = raw ? JSON.parse(raw) : {};
+        map[appId] = Object.assign({}, map[appId] || {}, meta);
+        safeStorageSet("a171_final_orders_meta_2027", JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function enrichAppWithLocalFinalMeta(app) {
+      if (!app || !app.appId) return app;
+      try {
+        const raw = safeStorageGet("a171_final_orders_meta_2027");
+        const map = raw ? JSON.parse(raw) : {};
+        const localMeta = map[app.appId];
+        if (localMeta) {
+          return Object.assign({}, app, localMeta);
+        }
+      } catch (e) {}
+      return app;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1050,7 +1135,7 @@
         <div class="mt-5 pt-4 border-t border-slate-200 space-y-2">
           <button type="button" id="submitChannelBtn" onclick="submitThroughProperChannel()"
                   class="w-full py-3 px-4 bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition">
-            SUBMIT THROUGH PROPER CHANNEL (CLERK -&gt; OC)
+            SUBMIT TO OFFICE CLERK (PROPER CHANNEL)
           </button>
           <p id="channelSubmitStatus" class="hidden text-xs font-bold p-2.5 rounded-lg"></p>
         </div>
@@ -1287,6 +1372,13 @@
       const content = buildApplicationContent(latestAppPayload);
       const appId = "A171-" + Date.now().toString().slice(-6);
 
+      cacheFinalOrderMeta(appId, {
+        applicationText: content.plainText,
+        applicationHtml: content.html,
+        signatureDataUrl: latestAppPayload.signatureDataUrl || "",
+        language: latestAppPayload.lang || "en"
+      });
+
       fetch(GOOGLE_SHEET_WEBHOOK, {
         method: "POST",
         mode: "no-cors",
@@ -1305,13 +1397,14 @@
           signatureStatus: latestAppPayload.sigAuthStatus,
           language: latestAppPayload.lang,
           applicationText: content.plainText,
+          applicantSignature: latestAppPayload.signatureDataUrl || "",
           refId: latestAppPayload.docRefId
         })
       })
       .then(() => {
         if (statusEl) {
           statusEl.className = "text-xs font-bold p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200";
-          statusEl.textContent = `Submitted! App ID: ${appId} — Ab yeh application Office Clerk ke paas pending hai.`;
+          statusEl.textContent = `Submitted to Office Clerk! App ID: ${appId} — Ab Office Clerk isey Section/Platoon Commander ko share karega.`;
           statusEl.classList.remove('hidden');
         }
         const trackInput = document.getElementById('trackForceNoInput');
@@ -1325,8 +1418,132 @@
         }
       })
       .finally(() => {
-        if (btn) { btn.disabled = false; btn.textContent = "SUBMIT THROUGH PROPER CHANNEL (CLERK -> OC)"; }
+        if (btn) { btn.disabled = false; btn.textContent = "SUBMIT TO OFFICE CLERK (PROPER CHANNEL)"; }
       });
+    }
+
+    function renderRemarksAndOrderHtml(app) {
+      const items = [];
+      if (app.clerkRemark) items.push({ label: "Office Clerk", remark: app.clerkRemark, sig: app.clerkSig });
+      if (app.secCmdrRemark) items.push({ label: "Section Commander", remark: app.secCmdrRemark, sig: app.secCmdrSig });
+      if (app.pltCmdrRemark) items.push({ label: "Platoon Commander", remark: app.pltCmdrRemark, sig: app.pltCmdrSig });
+      if (app.asiAdjRemark) items.push({ label: "ASI / Adjutant", remark: app.asiAdjRemark, sig: app.asiAdjSig });
+      if (app.ocRemark) items.push({ label: `Officer Commanding Order (${app.status || 'Final'})`, remark: app.ocRemark, sig: app.ocSig, highlight: true });
+
+      if (items.length === 0) return "";
+      return `
+        <div class="mt-2 pt-2 border-t border-slate-200 space-y-1.5 text-[11px]">
+          <p class="font-extrabold text-slate-800 uppercase tracking-wide">Remarks &amp; Orders Trail:</p>
+          ${items.map(it => `
+            <div class="p-2 rounded-lg ${it.highlight ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' : 'bg-slate-50 border border-slate-100 text-slate-700'}">
+              <p class="font-bold">${escapeHtml(it.label)}: <span class="font-normal">${escapeHtml(it.remark)}</span></p>
+              ${it.sig ? `<img src="${it.sig}" alt="${escapeHtml(it.label)} Signature" class="h-10 mt-1 object-contain">` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function downloadFinalOrderPdf(appId) {
+      const baseApp = loadedApplicationsCache[appId];
+      if (!baseApp) {
+        alert("Application data nahi mila. Kripya status dobara load karein.");
+        return;
+      }
+      const app = enrichAppWithLocalFinalMeta(baseApp);
+
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        alert("PDF libraries load nahi ho paayi hain.");
+        return;
+      }
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const appBodyHtml = app.applicationHtml
+        ? app.applicationHtml
+        : (app.applicationText
+            ? `<pre class="whitespace-pre-wrap font-sans text-sm leading-relaxed">${escapeHtml(app.applicationText)}</pre>`
+            : `<p><strong>Applicant:</strong> ${escapeHtml(app.forceNo)} | ${escapeHtml(app.rank)} | ${escapeHtml(app.name)}</p>
+               <p class="mt-2"><strong>Leave Summary:</strong> ${escapeHtml(app.leaveSummary)}</p>`);
+
+      const trailRows = [
+        { role: "Office Clerk", remark: app.clerkRemark, sig: app.clerkSig },
+        { role: "Section Commander", remark: app.secCmdrRemark, sig: app.secCmdrSig },
+        { role: "Platoon Commander", remark: app.pltCmdrRemark, sig: app.pltCmdrSig },
+        { role: "ASI / Adjutant", remark: app.asiAdjRemark, sig: app.asiAdjSig },
+        { role: `Officer Commanding Final Order (${escapeHtml(app.status || 'FINAL')})`, remark: app.ocRemark, sig: app.ocSig }
+      ].filter(r => r.remark || r.sig);
+
+      const trailHtml = trailRows.map(r => `
+        <div style="border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:10px;">
+          <p style="font-weight:700;margin:0 0 4px 0;">${escapeHtml(r.role)}:</p>
+          <p style="margin:0 0 6px 0;">${escapeHtml(r.remark || '—')}</p>
+          ${r.sig ? `<img src="${r.sig}" style="height:44px;max-width:160px;object-fit:contain;display:block;" alt="Signature">` : ''}
+        </div>
+      `).join('');
+
+      const combinedHtml = `
+        <div style="font-family:'Noto Sans Devanagari','Inter',Arial,sans-serif;color:#000;background:#fff;">
+          <div style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:16px;">
+            <div style="font-size:16px;font-weight:800;color:#1e3a8a;">A/171 BN CRPF, LUANGKAO, TAMENGLONG (MANIPUR)</div>
+            <div style="font-size:12px;font-weight:700;color:#334155;margin-top:2px;">
+              LEAVE APPLICATION &amp; FINAL ORDER | ID: ${escapeHtml(app.appId)} | STATUS: ${escapeHtml(app.status || 'FINAL')}
+            </div>
+          </div>
+
+          <div>${appBodyHtml}</div>
+
+          <div style="margin-top:22px;padding-top:14px;border-top:2px solid #0f172a;">
+            <div style="font-size:14px;font-weight:800;text-transform:uppercase;margin-bottom:6px;">
+              PROPER CHANNEL REMARKS &amp; OFFICER COMMANDING ORDER
+            </div>
+            <p style="font-size:12px;margin:0 0 8px 0;"><strong>Leave Summary:</strong> ${escapeHtml(app.leaveSummary || '')}</p>
+            ${trailHtml || `<p style="font-size:12px;color:#475569;">Final Order Status: ${escapeHtml(app.status || 'Processed')}</p>`}
+          </div>
+        </div>
+      `;
+
+      const renderBox = document.getElementById('hindiPdfRenderBox');
+      renderBox.innerHTML = combinedHtml;
+      const prevStyle = renderBox.getAttribute('style') || '';
+      renderBox.style.position = 'fixed';
+      renderBox.style.left = '0';
+      renderBox.style.top = '0';
+      renderBox.style.width = '794px';
+      renderBox.style.backgroundColor = '#ffffff';
+      renderBox.style.color = '#000000';
+      renderBox.style.opacity = '1';
+      renderBox.style.zIndex = '99999';
+
+      try {
+        const canvas = await html2canvas(renderBox, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+        const usableWidth = pdfWidth - margin * 2;
+        const imgHeight = (canvas.height * usableWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = margin;
+        pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+        heightLeft -= (pdfHeight - margin * 2);
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + margin;
+          pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', margin, position, usableWidth, imgHeight);
+          heightLeft -= (pdfHeight - margin * 2);
+        }
+        const safeId = String(app.appId || 'Final_Order').replace(/[^a-zA-Z0-9_-]/g, '_');
+        pdf.save(`A171_Leave_Order_${safeId}_2027.pdf`);
+      } catch (err) {
+        alert("Final Order PDF generate karte waqt error aaya.");
+      } finally {
+        renderBox.setAttribute('style', prevStyle);
+        renderBox.innerHTML = '';
+      }
     }
 
     function trackApplicationStatus() {
@@ -1345,17 +1562,29 @@
             return;
           }
 
-          outEl.innerHTML = res.applications.slice(0, 3).map(app => `
-            <div class="border-b border-slate-100 last:border-b-0 pb-1.5 last:pb-0">
-              <div class="flex items-center justify-between font-bold text-slate-900">
-                <span>${escapeHtml(app.appId)} (${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)}d)</span>
-                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px]">${escapeHtml(app.status)}</span>
+          outEl.innerHTML = res.applications.slice(0, 5).map(rawApp => {
+            const app = enrichAppWithLocalFinalMeta(rawApp);
+            loadedApplicationsCache[app.appId] = app;
+            const safeId = escapeHtml(app.appId);
+            const finalized = isFinalOrderApp(app);
+
+            return `
+              <div class="border-b border-slate-200 last:border-b-0 pb-2.5 last:pb-0 space-y-1.5">
+                <div class="flex items-center justify-between font-bold text-slate-900">
+                  <span>${safeId} (${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)}d)</span>
+                  <span class="px-2 py-0.5 rounded ${finalized ? 'bg-emerald-100 text-emerald-900' : 'bg-blue-100 text-blue-900'} text-[10px]">${escapeHtml(app.status)}</span>
+                </div>
+                <p class="text-[11px] text-slate-700">${escapeHtml(app.leaveSummary || '')}</p>
+                ${renderRemarksAndOrderHtml(app)}
+                ${finalized ? `
+                  <button type="button" onclick="downloadFinalOrderPdf('${safeId}')"
+                          class="mt-1.5 w-full py-2 px-3 bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-extrabold rounded-lg transition">
+                    Download Final Order PDF (Application + Remarks &amp; OC Order)
+                  </button>
+                ` : ''}
               </div>
-              <p class="text-[11px] text-slate-600 mt-0.5">
-                Clerk: ${escapeHtml(app.clerkRemark || '-')} | Sec Cmdr: ${escapeHtml(app.secCmdrRemark || '-')} | Plt Cmdr: ${escapeHtml(app.pltCmdrRemark || '-')} | ASI/Adj: ${escapeHtml(app.asiAdjRemark || '-')} | OC: ${escapeHtml(app.ocRemark || '-')}
-              </p>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         })
         .catch(() => {
           outEl.innerHTML = `<span class="text-red-600 font-semibold">Status fetch nahi ho paaya. Apps Script GET access check karein.</span>`;
@@ -1388,7 +1617,7 @@
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-blue-950">${idx + 1}. ${item.label}</span>
-              <span class="text-[10px] font-bold text-slate-500">Forwards to: ${item.nextLabel}</span>
+              <span class="text-[10px] font-bold text-slate-500">Next: ${item.nextLabel}</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <input type="text" id="map_force_${item.role}" value="${escapeHtml(existing.forceNo)}" maxlength="9" placeholder="Force No (9 digits)"
@@ -1472,35 +1701,32 @@
         return;
       }
 
-      if (selectedRole === "OC") {
-        if (enteredPin === ADMIN_ACCESS_PIN) {
-          activeDeskSession = { role: "OC", forceNo: enteredForceNo, rank: "OC", name: "Officer Commanding" };
-        } else {
-          if (msgEl) { msgEl.textContent = "OC login ke liye Admin PIN daalein."; msgEl.className = "text-xs font-bold text-red-600"; }
-          return;
-        }
-      } else {
-        const matched = approverMappings.find(
-          m => m.role === selectedRole && String(m.forceNo).trim() === enteredForceNo && String(m.pin).trim() === enteredPin
-        );
-        if (!matched) {
-          if (msgEl) { msgEl.textContent = "Force No ya PIN is designation ke liye mapped nahi hai."; msgEl.className = "text-xs font-bold text-red-600"; }
-          return;
-        }
-        activeDeskSession = {
-          role: matched.role,
-          forceNo: matched.forceNo,
-          rank: matched.rank,
-          name: matched.name
-        };
+      const matched = approverMappings.find(m => {
+        const mappedBucket = normalizeStageBucket(m.role);
+        const targetBucket = normalizeStageBucket(selectedRole);
+        const roleMatch = (String(m.role).trim() === selectedRole) || (mappedBucket === targetBucket);
+        return roleMatch && String(m.forceNo).trim() === enteredForceNo && String(m.pin).trim() === enteredPin;
+      });
+
+      if (!matched) {
+        if (msgEl) { msgEl.textContent = "Force No ya PIN is designation ke liye mapped nahi hai."; msgEl.className = "text-xs font-bold text-red-600"; }
+        return;
       }
 
+      activeDeskSession = {
+        role: matched.role,
+        stageBucket: normalizeStageBucket(matched.role),
+        forceNo: matched.forceNo,
+        rank: matched.rank,
+        name: matched.name
+      };
+
       if (badgeEl) {
-        badgeEl.textContent = `${STAGE_LABELS[activeDeskSession.role]} (${activeDeskSession.forceNo})`;
+        badgeEl.textContent = `${STAGE_LABELS[activeDeskSession.role] || activeDeskSession.role} (${activeDeskSession.forceNo})`;
         badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
       }
       if (msgEl) {
-        msgEl.textContent = `Logged in as ${activeDeskSession.rank || ''} ${activeDeskSession.name || STAGE_LABELS[activeDeskSession.role]}`;
+        msgEl.textContent = `Logged in as ${activeDeskSession.rank || ''} ${activeDeskSession.name || STAGE_LABELS[activeDeskSession.role] || activeDeskSession.role}`;
         msgEl.className = "text-xs font-bold text-emerald-700";
       }
 
@@ -1512,29 +1738,81 @@
       const badgeEl = document.getElementById('deskSessionBadge');
       const msgEl = document.getElementById('deskAuthMessage');
       const queueEl = document.getElementById('deskQueueContainer');
+      const finSection = document.getElementById('deskFinalizedSection');
       if (badgeEl) { badgeEl.textContent = "Logged Out"; badgeEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"; }
       if (msgEl) { msgEl.textContent = ""; }
       if (queueEl) { queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Logged out.</p>`; }
+      if (finSection) finSection.classList.add('hidden');
     }
 
     function loadAuthorityQueue(stage) {
       const queueEl = document.getElementById('deskQueueContainer');
+      const finSection = document.getElementById('deskFinalizedSection');
+      const finContainer = document.getElementById('deskFinalizedContainer');
       if (!queueEl) return;
       queueEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Loading pending applications...</p>`;
 
-      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=${encodeURIComponent(stage)}`)
+      const bucketStage = normalizeStageBucket(stage);
+      const isClerk = (bucketStage === "OFFICE_CLERK");
+
+      fetch(`${GOOGLE_SHEET_WEBHOOK}?action=getQueue&stage=ALL`)
         .then(r => r.json())
         .then(res => {
-          if (!res || res.status !== "success" || !Array.isArray(res.applications) || res.applications.length === 0) {
+          const rawApps = (res && res.status === "success" && Array.isArray(res.applications)) ? res.applications : [];
+          const allApps = rawApps.map(a => {
+            const enriched = enrichAppWithLocalFinalMeta(a);
+            loadedApplicationsCache[enriched.appId] = enriched;
+            return enriched;
+          });
+
+          const filteredApps = allApps.filter(app => normalizeStageBucket(app.currentStage) === bucketStage && !isFinalOrderApp(app));
+
+          if (isClerk && finSection && finContainer) {
+            const finalApps = allApps.filter(app => isFinalOrderApp(app));
+            if (finalApps.length > 0) {
+              finSection.classList.remove('hidden');
+              finContainer.innerHTML = finalApps.map(app => {
+                const safeId = escapeHtml(app.appId);
+                return `
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                      <span>${safeId} — ${escapeHtml(app.forceNo)} (${escapeHtml(app.name)})</span>
+                      <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px]">${escapeHtml(app.status)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">${escapeHtml(app.leaveSummary || '')}</p>
+                    <button type="button" onclick="downloadFinalOrderPdf('${safeId}')"
+                            class="w-full py-1.5 px-3 bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-extrabold rounded-lg transition">
+                      Download Final Order PDF
+                    </button>
+                  </div>
+                `;
+              }).join('');
+            } else {
+              finSection.classList.add('hidden');
+            }
+          } else if (finSection) {
+            finSection.classList.add('hidden');
+          }
+
+          if (filteredApps.length === 0) {
             queueEl.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center text-xs font-semibold text-slate-600">Is stage (${escapeHtml(STAGE_LABELS[stage] || stage)}) par koi pending application nahi hai.</div>`;
             return;
           }
 
-          queueEl.innerHTML = res.applications.map(app => {
+          queueEl.innerHTML = filteredApps.map(app => {
             const safeId = escapeHtml(app.appId);
-            const isFinalStage = (stage === "OC");
-            const primaryBtnLabel = isFinalStage ? "Sanction Leave" : "Add Remark & Forward";
+            const isFinalStage = (bucketStage === "OC");
+            const primaryBtnLabel = isFinalStage ? "Sanction Leave (Final Order)" : (isClerk ? "Share / Forward to Selected" : "Add Remark & Forward");
             const sigObj = deskSignatureMap[app.appId] || { signed: false, dataUrl: "" };
+
+            const clerkTargetPickerHtml = isClerk ? `
+              <div class="space-y-1">
+                <label for="clerkTarget_${safeId}" class="block text-[11px] font-bold text-blue-950 uppercase">Share To (Section / Platoon Commander)</label>
+                <select id="clerkTarget_${safeId}" class="w-full px-3 py-2 bg-blue-50/70 border border-blue-300 rounded-lg text-xs font-bold text-slate-900 outline-none">
+                  ${CLERK_SHARE_TARGETS.map(t => `<option value="${t.value}" data-stage="${t.stage}">${t.label}</option>`).join('')}
+                </select>
+              </div>
+            ` : '';
 
             return `
               <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
@@ -1547,14 +1825,11 @@
                   <p><strong>Leave:</strong> ${escapeHtml(app.typeOfLeave)} - ${escapeHtml(app.noOfDays)} Days | <strong>Purpose:</strong> ${escapeHtml(app.purpose)}</p>
                   <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(app.leaveSummary)}</p>
                 </div>
-                <div class="text-[11px] text-slate-600 space-y-0.5">
-                  ${app.clerkRemark ? `<p><strong>Clerk Remark:</strong> ${escapeHtml(app.clerkRemark)}</p>` : ''}
-                  ${app.secCmdrRemark ? `<p><strong>Section Cmdr Remark:</strong> ${escapeHtml(app.secCmdrRemark)}</p>` : ''}
-                  ${app.pltCmdrRemark ? `<p><strong>Platoon Cmdr Remark:</strong> ${escapeHtml(app.pltCmdrRemark)}</p>` : ''}
-                  ${app.asiAdjRemark ? `<p><strong>ASI/Adjutant Remark:</strong> ${escapeHtml(app.asiAdjRemark)}</p>` : ''}
-                </div>
+                ${renderRemarksAndOrderHtml(app)}
 
-                <input type="text" id="remark_${safeId}" placeholder="Apna remark / recommendation likhein..."
+                ${clerkTargetPickerHtml}
+
+                <input type="text" id="remark_${safeId}" placeholder="Apna remark / recommendation / order likhein..."
                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 outline-none">
 
                 <div class="pt-1 space-y-1.5">
@@ -1603,11 +1878,37 @@
       }
       const remarkVal = (document.getElementById(`remark_${appId}`)?.value || '').trim();
       if (!remarkVal) {
-        alert("Kripya remark / recommendation daalein.");
+        alert("Kripya remark / recommendation / order daalein.");
         return;
       }
 
       const sigEntry = deskSignatureMap[appId] || { signed: false, dataUrl: "" };
+      const backendStage = activeDeskSession.stageBucket || normalizeStageBucket(activeDeskSession.role);
+      const roleTitle = STAGE_LABELS[activeDeskSession.role] || activeDeskSession.role;
+
+      let targetRole = "";
+      let targetStage = "";
+      if (backendStage === "OFFICE_CLERK" && decision === "FORWARD") {
+        const sel = document.getElementById(`clerkTarget_${appId}`);
+        targetRole = sel ? sel.value : "SECTION_CMDR_1_1";
+        const opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
+        targetStage = (opt && opt.getAttribute("data-stage")) || normalizeStageBucket(targetRole);
+      }
+
+      if (backendStage === "OC") {
+        const finalStatus = decision === "REJECT" ? "REJECTED" : "APPROVED";
+        cacheFinalOrderMeta(appId, {
+          status: finalStatus,
+          currentStage: "COMPLETED",
+          ocRemark: remarkVal,
+          ocSig: sigEntry.dataUrl || ""
+        });
+      } else if (backendStage === "OFFICE_CLERK") {
+        cacheFinalOrderMeta(appId, {
+          clerkRemark: remarkVal,
+          clerkSig: sigEntry.dataUrl || ""
+        });
+      }
 
       fetch(GOOGLE_SHEET_WEBHOOK, {
         method: "POST",
@@ -1616,16 +1917,22 @@
         body: JSON.stringify({
           action: "processStage",
           appId: appId,
-          stage: activeDeskSession.role,
+          stage: backendStage,
+          targetRole: targetRole,
+          targetStage: targetStage,
           decision: decision,
           remark: remarkVal,
-          actorInfo: `${activeDeskSession.rank || ''} ${activeDeskSession.name || ''} (${activeDeskSession.forceNo})`.trim(),
+          actorInfo: `${roleTitle} - ${activeDeskSession.rank || ''} ${activeDeskSession.name || ''} (${activeDeskSession.forceNo})`.trim(),
           hasSignature: Boolean(sigEntry.signed),
           signatureData: sigEntry.dataUrl || ""
         })
       })
       .then(() => {
-        alert(decision === "REJECT" ? `Application ${appId} rejected.` : `Application ${appId} processed & forwarded!`);
+        if (backendStage === "OC") {
+          alert(decision === "REJECT" ? `Application ${appId} Rejected by OC. Ab Clerk & Applicant ke paas Final Order PDF available hai.` : `Application ${appId} Approved by OC! Ab Clerk & Applicant ke paas Final Order PDF available hai.`);
+        } else {
+          alert(decision === "REJECT" ? `Application ${appId} rejected.` : `Application ${appId} processed & forwarded!`);
+        }
         setTimeout(() => loadAuthorityQueue(activeDeskSession.role), 800);
       })
       .catch(() => {
